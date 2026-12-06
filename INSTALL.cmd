@@ -11,7 +11,11 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
   Path-Refresh
 }
 $kit = Join-Path $env:USERPROFILE 'cartoon-draft-kit'
-if (Test-Path (Join-Path $kit '.git')) { Write-Host 'Kit found, updating it...'; git -C $kit pull --ff-only }
-else { Write-Host "Downloading the kit to $kit ..."; git clone https://github.com/Bilipang1/cartoon-draft-kit.git $kit }
+if (Test-Path (Join-Path $kit 'tools\install.ps1')) { Write-Host 'Kit found, updating it...'; git -C $kit pull --ff-only }
+else {
+  # a download cut off last time leaves a half-made folder: start it again
+  if (Test-Path $kit) { Remove-Item $kit -Recurse -Force }
+  Write-Host "Downloading the kit to $kit ..."; git clone https://github.com/Bilipang1/cartoon-draft-kit.git $kit
+}
 if ($LASTEXITCODE -ne 0) { throw 'git failed (check the internet connection)' }
 & (Join-Path $kit 'tools\install.ps1') -From $env:KITSRC -Test:($env:KITTEST -eq '1')
