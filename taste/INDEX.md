@@ -1,0 +1,150 @@
+# Bili's taste: read before deciding anything about a short
+
+Weeks of Bili's verdicts on every short, each with its **Why** and **How to apply**. They outrank your own instinct.
+When a decision touches story, hook, camera, acting, motion, look, pacing or the pipeline, open the matching memory
+first. Lessons written for Blender (`blender-short`) are Bili's side, but their camera / acting / story reasons hold
+in three.js too. "The user" in them = Bili. A file they name that is not in this kit lives on Bili's PC.
+
+- `analysis/board/`: the four refs (Cart, Samurai, Sniper, Train Sand) and more broken down: `WHY.md` (why each
+  shot works), `BREAKDOWN.md`, `CAMERA.md`, `ACTING.md`, per-ref `shots/` + `camera/`, `light_study/`, `study_*/`.
+- `analysis/cartoon/`: motion study, look record, why the pee-gun three.js draft fell short, ref studies, pipeline costs.
+- `analysis/voice/`: the script voice (VOICE-CORE wins) and why the refs' scripts work.
+- `history/`: round-by-round logs of the finished shorts (every note and verdict). Search them, don't read whole.
+
+## Taste rules (feedback)
+- [agent-limit-three](memories/agent-limit-three.md): User 2026-11-30 "limit the agents" — run at most 3 agents at once (overrides the older "up to 6")
+- [always-run-slop-and-rules](memories/always-run-slop-and-rules.md): Before showing ANY script draft, run no-ai-slop AND VOICE-CORE + the voice-dna.md checklist, with a check table in the file
+- [animate-with-blender-animation-skill](memories/animate-with-blender-animation-skill.md): blender-short motion work must follow the installed blender-animation skill (block, breakdown, Bezier spline, arcs, no jitter)
+- [animation-principles-every-move](memories/animation-principles-every-move.md): Every character move (jumps, hops, gestures) must use the 12 animation principles; a card just lifted with straight legs was called out
+- [approved-stays-untouched](memories/approved-stays-untouched.md): an approved shot/take (e.g. cannon hook take 11) is never changed in a notes round unless the user's note names it; restore it if a round broke it
+- [approved-storyboard-block-the-take](memories/approved-storyboard-block-the-take.md): Once a cartoon storyboard is approved, "do the next take" means block that take (its storyboard camera, VO, acting) as a Studio playback chunk, never a world tour
+- [blend-ref-dont-overwrite](memories/blend-ref-dont-overwrite.md): Cartoon storyboards: blend a ref's devices into OUR style (3D world, varied angles, gliding cams, acting), never overwrite it
+- [blender-after-video](memories/blender-after-video.md): Blender workflow order: finish the WHOLE video in three.js first (checked in VideoHub live), Blender look comes after
+- [blender-board-why-before-film](memories/blender-board-why-before-film.md): blender-short: never ask for a script or VO until the user says the pipeline is complete; the reference board must explain WHY (every shot of every ref: what is said, shown, moves, and why)
+- [blender-cartoon-look-skill](memories/blender-cartoon-look-skill.md): Every Blender step on any cartoon short, any project: load the blender-cartoon-look skill first and pass its look_check gate; skip only when the user says "don't use the blender cartoon look skill"
+- [blender-film-bar-is-refs](memories/blender-film-bar-is-refs.md): The Blender-only Caesar film is judged against the reference videos and Blender's full toolset, never against the three.js build
+- [blender-method-is-the-tutorial](memories/blender-method-is-the-tutorial.md): blender-short follows the tutorial script the user pasted 2026-11-21 (saved as blender-short/METHOD_TUTORIAL.txt), in its order; no invented port lists; camera judged in motion
+- [blender-motions-locked-characters-free](memories/blender-motions-locked-characters-free.md): blender-short - the motions and the math behind them are locked; how a character looks may be changed freely
+- [blender-pipeline-new-videos](memories/blender-pipeline-new-videos.md): blender-short is a pipeline for NEW videos (new script + VO via /blender-short <name>), never a redo of the V-2 rocket short; hands = small dark knobs like the refs
+- [blender-short-chunks-and-agents](memories/blender-short-chunks-and-agents.md): blender-short blocking: build and show the film in chunks of a few shots, with agents checking each chunk; never all shots in one go
+- [blender-short-look-is-barrel](memories/blender-short-look-is-barrel.md): blender-short films (cannon etc.) target the BARREL film's look; painted surfaces only, one consistent painted sky, neutral fill — never the Bell-street weathered photo grain
+- [blocking-must-be-final-quality](memories/blocking-must-be-final-quality.md): Blender shorts - collisions, hands, motion quality must be perfect at blocking; the polish pass only does the look
+- [borrow-pieces-keep-our-system](memories/borrow-pieces-keep-our-system.md): blender-short: our camera system (soft joins, moving camera) stays; from Samurai/Wobbly refs borrow only pieces: real 3D-world use, movie structure, materials/shine/physics, realistic character motion with IK/FK
+- [briefs-require-the-skill](memories/briefs-require-the-skill.md): Every child-session brief makes it follow blender-short SKILL.md + CHECKLIST.md + board/CAMERA.md/WHY.md; never "skip reading" for speed
+- [build-once-fix-in-place](memories/build-once-fix-in-place.md): blender-short fixes - build a shot/chunk ONCE (in the user's open Blender or a saved .blend) and apply note fixes in place, then render; no full script rebuild per fix round
+- [camcheck-is-not-a-check](memories/camcheck-is-not-a-check.md): camcheck PASS only means the camera isn't too fast; never report a section as checked/fixed on it, never build many sections in one run
+- [camera-acting-improve-always](memories/camera-acting-improve-always.md): User 2026-12-03 on the pee-gun hook stills: camera angles AND acting need improvement in everything from now on, not only stills on marks
+- [camera-move-needs-intent](memories/camera-move-needs-intent.md): Blender shorts camera: every move needs one WHY-§2 reason; never gate on picture speed or copy a ref row's measured size/roll
+- [cartoon-look-surface-table-literal](memories/cartoon-look-surface-table-literal.md): In Blender for cartoon shorts, pick each surface's texture source exactly by the blender-cartoon-look §2 table; Poly Haven downloads are not "the user's own sets"
+- [cartoon-quality-bar](memories/cartoon-quality-bar.md): Cartoon short quality ranking (refs minus war/olympic > Harald, Weinsberg, Pudding > Cat Army) and who plans shots
+- [cartoon-short-render-memory](memories/cartoon-short-render-memory.md): Cartoon short 2K renders leak RAM/GPU per frame; render in 300-frame chunks, 2 tabs, NVIDIA GPU (user had to kill a RAM-eating render)
+- [cartoon-skill-grows](memories/cartoon-skill-grows.md): Lessons live in CORE files edited in place, never appended; a change goes in only on the user's yes. Applies to the cartoon skill CORE.md and cartoon-voice/VOICE-CORE.md
+- [cartoon-topic-from-ref-ideation](memories/cartoon-topic-from-ref-ideation.md): Pick cartoon story topics by starting from a reference video's core idea and finding a true twin; never find a topic first and hunt for a ref
+- [cgi-means-real-vfx](memories/cgi-means-real-vfx.md): when the user says "CGI effects like the references" they mean the cart + Samurai refs' real VFX (lightning arcs, spark bursts, cracks), not drawn glyphs or chalk
+- [characters-360-turn](memories/characters-360-turn.md): Blender shorts - people must turn 360 deg to their real facing direction (no camera-facing caps); legs3d on; first requirement on pee-gun
+- [characters-always-spotlit](memories/characters-always-spotlit.md): every lighting setup (day, evening, night, morning) keeps the characters in a spotlight: lit, readable, standing out
+- [check-in-live-preview-only](memories/check-in-live-preview-only.md): Cartoon shorts: check changes in the VideoHub live preview, never with headless frame grabs or renders
+- [checks-by-fresh-agents](memories/checks-by-fresh-agents.md): blender-short (and any agent pipeline): CHECKS are separate fresh agents, never a fixer reused and never my own look; agents run at once are blind to each other; max 5 at once
+- [dress-whole-take](memories/dress-whole-take.md): Shots cut from one camera take must be world-dressed from the whole take's frame range, or the sun/sky jump at the cut
+- [famous-one-man-no-groups](memories/famous-one-man-no-groups.md): Topic rule (repeated by user): ONE famous man is the whole story; no groups (crews, teams, ten scientists), no women
+- [final-render-transparent-bounces](memories/final-render-transparent-bounces.md): Never lower transparent_max_bounces for a final render; 8 (even 32) turned layered puffs and near foliage pure black
+- [fix-every-note-now](memories/fix-every-note-now.md): every fault the user names gets fixed in the current round; never park it in a later step
+- [fixed-compositions-for-fixers](memories/fixed-compositions-for-fixers.md): When fixer agents redesign shots, the lead writes each shot's exact composition + size rules first; never let agents pick framings; demand proof frames
+- [fixes-go-into-the-skill](memories/fixes-go-into-the-skill.md): Every fix/recommendation the user gives on a film goes into the blender-short SKILL itself (SKILL.md / CHECKLIST.md / a skill tool) the same turn, workflow included
+- [flat-people-default](memories/flat-people-default.md): blender-short people stay the flat drawn cards ("fake 3D") with stage.flat_head() + stage.stand_tall(); no hats3d/body3d unless a shot goes near top-down and the user agrees
+- [gooning-needs-a-reason](memories/gooning-needs-a-reason.md): Gooning gag only on a character with a story reason to be idle/unbothered (the calm one who knows), never dropped on a random line
+- [hands-in-drawn-style](memories/hands-in-drawn-style.md): Character hands stay in their own drawn style (black knob + black finger, flat colours); never skin-tone 3D hands, even in a close insert
+- [hidden-thing-stays-hidden](memories/hidden-thing-stays-hidden.md): Cartoon scripts - the trick/mechanism must not be shown or told as setup context before the reveal; if the viewer already sees how it works, there is nothing to watch
+- [hook-act-complete-and-built-up](memories/hook-act-complete-and-built-up.md): Cartoon script hooks must follow the refs' (Rick's) hook structure - one past-tense line where a man damages/wastes his own valuable thing, with a measured detail, then "You see," stakes that make it crazier
+- [hook-picture-follows-the-words](memories/hook-picture-follows-the-words.md): Hook shots: the picture shows each thing as its word is spoken, in a calm comedy camera like the refs; never action-movie montage grammar; judge my own frames word by word and for looks
+- [joins-are-ref-techniques](memories/joins-are-ref-techniques.md): Shot joins = the refs' measured techniques built in the shots (round view, dust/smoke wipe, fire to white, whip); never ffmpeg's plain sliding wipe
+- [jokes-direct-speech](memories/jokes-direct-speech.md): Jab/laugh lines must be direct speech in the character's real voice, never "X laughs that…" reported speech or a joke pretending people don't know an obvious fact
+- [keep-context-words](memories/keep-context-words.md): Never trim the words that say who decides what and why ("so Hitler decides he'll…") to save length
+- [lead-looks-at-every-frame](memories/lead-looks-at-every-frame.md): Before any clip goes to the user, the lead looks at every 2nd frame (legs, hands, contact, camera life), not 4-6 key frames; fix lists name acting + camera life, not only boxes
+- [light-follows-composition](memories/light-follows-composition.md): outdoor light: the sun/moon goes in frame only when the shot leads there; evening/night/morning are a colour spread, never one colour
+- [load-cartoon-skill-first](memories/load-cartoon-skill-first.md): A NEW cartoon short from a script + VO = /cartoon-auto <name> (pipeline v2); notes on older shorts start by loading the cartoon-3d-short skill
+- [low-quality-checks](memories/low-quality-checks.md): every check render (stills, lens tests, test clips) runs at low quality; full size only when the user asks
+- [main-prop-detailed](memories/main-prop-detailed.md): Cartoon shorts: the film's main prop must be built in detail like the references' main props, before or with the hand props
+- [measure-not-eyeball](memories/measure-not-eyeball.md): Never flip a sign or claim a fix from a shrunk picture; print the projected positions / angles first, and test with the camera placed before people are built
+- [mystery-repeat-fail-engine](memories/mystery-repeat-fail-engine.md): User wants mystery, not a linear what-if; learn the principle from the Ricks target-fixation Short, never copy its beats; link beats with but/then
+- [natural-depth-and-air](memories/natural-depth-and-air.md): user's own finding 2026-11-21: our shorts lack natural depth; refs have haze, dust, smoke, particles and natural focus, without them a world looks toy and small
+- [no-binary-contrasts](memories/no-binary-contrasts.md): User bans "isn't X. It's Y." style lines in scripts and in my own writing to them
+- [no-dolly-zoom](memories/no-dolly-zoom.md): User rejected the dolly zoom (bazooka hook r3): reads as objects moving/morphing, not a camera move
+- [no-fact-check-reports](memories/no-fact-check-reports.md): User finds fact-check notes boring — don't report or list fact checks on scripts
+- [no-hitler](memories/no-hitler.md): User 2026-11-20: no more Hitler topics or characters; don't pitch him (V-2, bunker, Ghost Army already done)
+- [no-narrator-summary-ending](memories/no-narrator-summary-ending.md): Never end a cartoon script on 'And that's how…' or explain the twist with a 'You see' narrator line at the end; end on the last action or a character's own line
+- [no-sycophancy-verdict-first](memories/no-sycophancy-verdict-first.md): How the user wants script/idea judgments delivered — independent, verdict-first, no mirroring
+- [no-uboat-pitches](memories/no-uboat-pitches.md): Stop pitching U-boat / submarine topics; the user is sick of them
+- [notes-round-no-loops](memories/notes-round-no-loops.md): Note rounds on a Blender short - at most 2 fix rounds per shot, then send the low-quality preview; the USER is the checker (no checker agents, no lead verdicts); collide.py step 2
+- [one-blender-no-regrabs](memories/one-blender-no-regrabs.md): Blender films use ONE Blender and no VideoHub frame re-grabs; check a fix on the frames it touches only
+- [one-take-hook-camera-never-still](memories/one-take-hook-camera-never-still.md): One-take hook = one smooth never-still camera spline that travels to the threat (tanks); no walking-around staging
+- [only-act-when-asked](memories/only-act-when-asked.md): Do only what the user asked; never add work, plans, shots, files or "improvements" on my own initiative
+- [patched-scripts-read-as-slop](memories/patched-scripts-read-as-slop.md): Scripts patched round after round from verifier must-fix lists read disconnected and AI-sloppy; refs read as one told story with time and cause links
+- [physics-driven-motion](memories/physics-driven-motion.md): Action beats must be driven by real physics (spring-damper rides, inertia, 9.81 g, rigid bodies), real-time speed; never ask flat cards to climb/drop full-body
+- [place-built-before-shots](memories/place-built-before-shots.md): blender-short: the film's whole place is built as placeholder stand-ins in places.py BEFORE any shot/hook is staged; shots never build their own bits of world
+- [plain-talk-on-style](memories/plain-talk-on-style.md): questions about style/quality/feel get picture-level answers in plain words, never brightness numbers or measurements
+- [plain-words-in-scripts](memories/plain-words-in-scripts.md): Cartoon scripts - every line in plain everyday words; military/aviation jargon and fancy verbs ("burst splinters a blade") lose the user
+- [plan-camera-acting-are-one](memories/plan-camera-acting-are-one.md): THE 3 TIER RULE (user's name for it): camera + composition + motion designed as ONE per shot. EVERY project (blender-short, Niko three.js, any test) - shot plan, camera and animation are built and judged together first on stand-ins; the detailed world and props come later
+- [plan-sheets-quick-and-rough](memories/plan-sheets-quick-and-rough.md): Re-plan sheets are quick rough pictures (minutes), never polished 3D look tests; move to the build fast
+- [polish-means-polish](memories/polish-means-polish.md): polish" = improve what's there with the skills (grass, land, fire, smoke, weak props); never rebuild or restyle things the user didn't name
+- [port-means-reuse](memories/port-means-reuse.md): 'do it in Blender / another engine' = PORT our existing characters, acting, camera, look onto it; never redraw them from scratch
+- [progressive-test-steps](memories/progressive-test-steps.md): fix rounds go one step at a time in a fixed order, each with its own test render on the SAME test bed (before | after), never random
+- [read-full-skill-no-shortcuts](memories/read-full-skill-no-shortcuts.md): Read the WHOLE skill (SKILL.md + every page it names at its step: CAMERA, ACTING, WHY, board rows) before building; no shortcuts, no eyeballing
+- [real-refs-for-likeness](memories/real-refs-for-likeness.md): Character likeness comes from the real (Googled) references; a user style image only sets the drawing treatment
+- [ref-beats-not-words](memories/ref-beats-not-words.md): Follow a ref's beats and gag mechanics, never its phrasing; word-for-word mirroring only when the user asks
+- [render-estimate-under-load](memories/render-estimate-under-load.md): Final-render time estimates must come from heavy frames timed under the real lane load, never solo single-frame tests
+- [retention-fix-is-technique-not-length](memories/retention-fix-is-technique-not-length.md): Low retention/hook numbers are fixed with the refs' script techniques, never by proposing a shorter video
+- [roles-blender-sound-are-users](memories/roles-blender-sound-are-users.md): Cartoon shorts split: Blender, sound and mix are the user's job; real props are Blender's job; ours = storyboard, camera, scene, acting
+- [shoulders-follow-the-pose](memories/shoulders-follow-the-pose.md): Flat-card people - move the shoulder anchors with the pose (side profile = shoulders on the body's sides), never keep them high in front
+- [show-chunks-on-one-timeline](memories/show-chunks-on-one-timeline.md): blender-short films: show built shots lined up in ONE scene's timeline in the open Blender, never separate scenes; never queue Blender calls
+- [smooth-360-every-degree](memories/smooth-360-every-degree.md): 360" means every degree at 30/60 fps; check people over the whole turn, never sample angles
+- [smooth-every-frame](memories/smooth-every-frame.md): User wants every motion to change every frame (24-25 fps feel), never a pose snap between two frames
+- [something-to-focus-on](memories/something-to-focus-on.md): Every frame needs a subject the eye can hold; whips, turn-rounds, pans over empty ground and low fast skims are faults (bazooka FINAL notes 2026-12-03)
+- [speed-over-rounds](memories/speed-over-rounds.md): User is fed up with slow delivery (cannon took ~4 days); estimate times up front, re-render only changed frames, no extra rounds
+- [stage-in-the-3d-world](memories/stage-in-the-3d-world.md): blender-short: refs are borrowed in parts, never one row per shot; people face who they talk to; find the visual nonsense myself before showing
+- [storyboard-is-ours-hooks-like-refs](memories/storyboard-is-ours-hooks-like-refs.md): User has no storyboard; we write it (they approve before any build); hooks must be catchy visuals like refs 13, 21, 22
+- [style-blend-rick-wobbly](memories/style-blend-rick-wobbly.md): Script style = between Rick (hooks, pacing, weird story, unique jokes/talk, high curiosity) and Wobbly Tales (clear explainer, more context); a short 'he asks his boss' line gives big context
+- [task-tickets-for-agents](memories/task-tickets-for-agents.md): Agent brief = a FEW LINES (task, file, frames, the 1-3 skill pages that fix needs, existing checks); never essays, never the whole skill; no new tools
+- [techniques-not-template](memories/techniques-not-template.md): Never reuse one script's skeleton (the bent rifle's) for new scripts; build each from storytelling techniques
+- [tent-look-test](memories/tent-look-test.md): Blender look test vs the Samurai tent ref frame (cartoon-short/out/look_tent): r7 REJECTED 2026-11-21, with the user's reasons = what the ref look really needs
+- [the-four-refs](memories/the-four-refs.md): "the 4 videos I keep mentioning" = Cart, Samurai, Sniper, Train Sand; they are the style + quality target for cartoon shorts
+- [threejs-animates-blender-builds-world](memories/threejs-animates-blender-builds-world.md): user's model of the pipeline (2026-11-21): animation in three.js, the entire world built properly in Blender, never an exported three.js set
+- [tool-not-rule](memories/tool-not-rule.md): when a fix is a step people must remember, build it INTO the tool (the loader/function does it itself), don't just write a rule
+- [topic-saturation-check](memories/topic-saturation-check.md): Before pitching any story row, search YouTube Shorts for it; reject if an English short on that trick has ~10K+ views (user hates AI-generic topics)
+- [trained-tools-only-lint](memories/trained-tools-only-lint.md): blender-short limbs move ONLY via moves/ik.reach/ik_legs/soft; lead lints every shot file (films/bazooka/motion_lint.py) before showing
+- [use-board-whys-and-blender-skills](memories/use-board-whys-and-blender-skills.md): blender-short camera/shot fixes: use the board's existing ref analysis + whys and LOAD the blender-* skills first; never re-measure the refs
+- [verifier-two-rounds-max](memories/verifier-two-rounds-max.md): At most 2 Opus verifier rounds per clip unless the user says otherwise; short clips must be fast
+- [vfx-rich-low-samples](memories/vfx-rich-low-samples.md): blender-short polish: VFX as much as possible (no object cap), checked/rendered at LOW samples; polish = only what the user names
+- [viewer-must-learn](memories/viewer-must-learn.md): A script must teach the viewer a usable mechanism (why X works), never just a surprising fact; Marines-vs-robot rejected for this
+- [world-animated-look](memories/world-animated-look.md): blender-short worlds need the animated look - painted flat surfaces + thin dark line on things; photo-grain realism was rejected
+- [world-true-scale](memories/world-true-scale.md): blender-short worlds are built at real-life size against the measured people (doors, trenches, guns, carts); never shrunk to fit the cartoon, or it reads as a toy world
+
+## Lessons from past shorts and tests (project / reference)
+- [andy-jiang-topic-channel](memories/andy-jiang-topic-channel.md): Andy Jiang (@andyyjiang, UCVrEHNmwOcTM85daIG6PSVg) = user topic source for recent stories; salad-tower v4 APPROVED 2026-11-20
+- [anti-clip-solver](memories/anti-clip-solver.md): engine/contact.ts (2026-11-18): opt-in anti-clip solver for cards vs 3D solids: fit() + detour(); shorts must list solids
+- [barrel-short](memories/barrel-short.md): Blender short "barrel" (bent rifle round the corner): FINAL delivered 2026-11-25; hit 12M views on the hook (2026-11-28)
+- [barrel-type-scripts](memories/barrel-type-scripts.md): Bent rifle = the benchmark (12M); cannon lost retention on unclear explanation + missing context; 4 new barrel-beat scripts in cartoon-voice/barrel-type-2026-11-29 awaiting verdict
+- [bell-street-rebuild](memories/bell-street-rebuild.md): Bell street still rebuilt for real in Blender (cartoon-short/out/look_day/street), shown 2026-11-21, awaiting verdict; the recipe that took it off 'toy story'
+- [blender-only-hook-test](memories/blender-only-hook-test.md): Caesar hook made in Blender, 2026-11-21: v1 from-scratch rejected; v2 ports the engine drawings (headless toon.ts cards) into Blender, awaiting verdict
+- [cannon-short](memories/cannon-short.md): Rodman cannon Blender short: r16 done 2026-11-27 (VideoHub v30, anticipation + follow-through pass); awaiting notes; never hub_render unless asked
+- [cartoon-short-build-source](memories/cartoon-short-build-source.md): New cartoon shorts import the ONE shared engine src/engine (approved Harald, motion study, Weinsberg fixes), story files only, one agent
+- [cartoon-short-lane-diagnosis](memories/cartoon-short-lane-diagnosis.md): 2026-11-09 why the cartoon shorts sit at ~30k: our topics are Rick's weakest lane (anecdote tricks), his hits are "why does X work" mechanism stories
+- [cartoon-voice-dna](memories/cartoon-voice-dna.md): Where the cartoon story script rules live: cartoon-voice/VOICE-CORE.md (wins on conflict); voice-dna.md = reference material
+- [daylight-look-test](memories/daylight-look-test.md): Daylight relight of OUR Harald road take (cartoon-short/out/look_day), shown 2026-11-21, awaiting verdict; what the Cart ref does in daylight
+- [edison-tesla-short](memories/edison-tesla-short.md): Edison vs Tesla electric-chair cartoon short: ALL takes A-L blocked (F-L overnight 2026-11-13; 2 Opus verifier rounds + fixes done 2026-11-13, J skull face fixed in engine 2026-11-13 (partial xray < 1 keeps the face, engine_check 0 %); chunk comps EdisonF..EdisonL, out/edison/LOG.md); earlier: takes A-C blocked, take D blocked 2026-11-13 (EdisonD comp) awaiting notes; storyboard v2 APPROVED 2026-11-12, preview in Remotion Studio (no renders); heart model CC-BY (Rudy); heads approved, user assets (2 rounds, 24 textures) in, world v13 (out/edison/world_v13, hall pass) sent 2026-11-12, awaiting notes; bulb model is CC-BY (credit White_sniper)
+- [ghost-army-short](memories/ghost-army-short.md): Hitler vs the Ghost Army cartoon short: FINISHED 2026-11-16 (user sign-off), final = out/ghost/blender/final_v2/GHOST_v2.mp4
+- [goon-gag-test](memories/goon-gag-test.md): Adult goon-gag cartoon test (ref "What If Gooning Was an Olympic Sport"): sheets v2 built 2026-11-11, awaiting approval before animating
+- [hands-ik-reach](memories/hands-ik-reach.md): blender-short hands off props = plain IK aimed at the 3D spot; fix = skill/characters/ik.py reach() (lens-ray onto the hand's plane); motions.py stays read-only
+- [lane-ww2-and-scientists](memories/lane-ww2-and-scientists.md): After the Hitler bunker short, the user goes back to WW2 stories and scientist stories: their two 50k+ videos were those, newer ones under 10k
+- [look-record](memories/look-record.md): where the full record of the toy-look work lives (both sessions, every verdict, the draft rules not yet in skills)
+- [niche-is-cartoon-shorts](memories/niche-is-cartoon-shorts.md): User's current niche is cartoon war/history story shorts, not animal-attack survival; "stories for my niche" means cartoon stories
+- [outdoor-flat-light-fix](memories/outdoor-flat-light-fix.md): outdoor light work: ref study done 2026-11-28 (board/light_study/STUDY.md); evening + night presets tested on cannon s11, awaiting verdict
+- [peegun-film](memories/peegun-film.md): Pee-gun Blender short (blender-short/films/peegun): FAST ORDER test of the barrel way; board v2 = STORYBOARD take 13; draft "keep" items are only starting points; START at NOTES.md last entry + TIME.md
+- [peegun-threejs-draft](memories/peegun-threejs-draft.md): Pee-gun three.js DRAFT (2026-12-01) - whole 59.5 s film blocked from the Blender storyboard, live in VideoHub; awaiting the user's notes
+- [pipeline-v2-plan](memories/pipeline-v2-plan.md): Cartoon pipelines: v2 = /cartoon-auto (slow, 12 h a film); FAST = /cartoon-fast <name>, BUILT 2026-11-21, one file per scene, not yet run on a whole film
+- [pudding-short](memories/pudding-short.md): Pudding miles cartoon short: r7 sent 2026-11-11 (hook whip on "think you", longer evil beat; user: others all good, lunch kept as r6)
+- [resource-pack](memories/resource-pack.md): Blender resource pack (blender-short/skill/RESOURCE_PACK.md): steps 1-4b approved; step 5 WORLD KIT all 12 pieces + world.py built 2026-12-05, waiting for the user (END light pass)
+- [thief-bell-short](memories/thief-bell-short.md): Wild West thief-bell cartoon short (src/videos/bell): DONE 2026-11-18, final = out/bell/blender/BELL_blender_r4.mp4 (voice only); render media cleaned
+- [v2-ride-short](memories/v2-ride-short.md): Hitler rides 50 V-2s at Churchill: src/videos/rocket; world v1 accepted; VO in (public/rocket); v1 blockout REJECTED ("preanimated slop"); reworking section by section, hook r2 (camp + torch + 50 deg climb + lane chase take 13) awaiting notes 2026-11-18
+- [videohub-live-preview](memories/videohub-live-preview.md): Cartoon shorts play in VideoHub's live preview (real-time, frame notes) via engine/live.ts; Remotion stays the final renderer
+- [weinsberg-short](memories/weinsberg-short.md): The Women of Weinsberg cartoon short (2026-11-05): where its code, VO, plan and sheets live, and what the user decided

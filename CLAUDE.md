@@ -2,6 +2,10 @@
 > preview, Remotion for a draft render); Bili does Blender, sound and captions. "The user" in these rules = you, except
 > where a rule is about the Blender finish. Never edit `src/engine/` or `src/videos/_fast/`: they must stay identical to
 > Bili's copy or your draft will not open on his side. When a draft is ready run `/send-draft <name>`.
+>
+> **Bili's taste** (weeks of his verdicts + the analysis why) is loaded below; it outranks your own instinct:
+
+@taste/INDEX.md
 
 # CARTOON-SHORT ENGINE — GOLDEN MASTER RULES (non-negotiable)
 
