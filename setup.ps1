@@ -25,7 +25,9 @@ Write-Host "4/4 reference sheets..."
 $sheets = ".claude\skills\cartoon-refined-production\references\ref2\sheets"
 if (Test-Path "$sheets\21") { Write-Host "   found" }
 elseif (Test-Path "cartoon-draft-kit-ref-sheets.zip") {
-  tar -xf cartoon-draft-kit-ref-sheets.zip -C ".claude\skills\cartoon-refined-production\references\ref2"
+  # Windows' own tar reads zips; Git's tar (if on PATH) does not
+  & "$env:SystemRoot\System32\tar.exe" -xf cartoon-draft-kit-ref-sheets.zip -C ".claude\skills\cartoon-refined-production\references\ref2"
+  if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$sheets\21")) { throw "could not unpack cartoon-draft-kit-ref-sheets.zip" }
   Write-Host "   unpacked"
 }
 else { Write-Warning "Ask Bili for cartoon-draft-kit-ref-sheets.zip, put it in this folder and run setup.ps1 again (the planner and verifier need it)" }
