@@ -36,6 +36,21 @@ $zipName = 'cartoon-draft-kit-ref-sheets.zip'
 $zip = @($From, (Join-Path $env:USERPROFILE 'Downloads'), (Join-Path $env:USERPROFILE 'Desktop')) | Where-Object { $_ } |
   ForEach-Object { Join-Path $_ $zipName } | Where-Object { Test-Path $_ } | Select-Object -First 1
 if ($zip -and -not (Test-Path (Join-Path $kit $zipName))) { Copy-Item $zip $kit }
+# no zip here: take them from the repo's temporary ref-sheets branch (Bili deletes it later; then this just skips)
+$ref2 = Join-Path $kit '.claude\skills\cartoon-refined-production\references\ref2'
+if (-not $zip -and -not (Test-Path (Join-Path $ref2 'sheets\21'))) {
+  $tmp = Join-Path $env:TEMP 'cartoon-kit-sheets'
+  Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+  New-Item -ItemType Directory -Force $tmp | Out-Null
+  try {
+    $ProgressPreference = 'SilentlyContinue'   # the progress bar makes the download many times slower in PS 5.1
+    Invoke-WebRequest 'https://codeload.github.com/Bilipang1/cartoon-draft-kit/zip/refs/heads/ref-sheets' -OutFile "$tmp\s.zip" -UseBasicParsing
+    & "$env:SystemRoot\System32\tar.exe" -xf "$tmp\s.zip" -C $tmp
+    $got = Get-ChildItem $tmp -Directory -Recurse -Filter sheets | Select-Object -First 1
+    if ($got) { Move-Item $got.FullName (Join-Path $ref2 'sheets'); Say '   downloaded' Green }
+  } catch { Say '   reference sheets are not online any more: ask Bili for cartoon-draft-kit-ref-sheets.zip' Yellow }
+  Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+}
 
 Say '3/5 Kit packages (a few minutes)' White
 & (Join-Path $kit 'setup.ps1')
