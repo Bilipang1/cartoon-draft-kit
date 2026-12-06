@@ -11,7 +11,7 @@ npm ci
 if ($LASTEXITCODE -ne 0) { throw "npm ci failed" }
 
 Write-Host "2/4 python packages for the check scripts..."
-python -m pip install --user numpy pillow opencv-python scipy
+python -m pip install --user numpy pillow opencv-python scipy faster-whisper
 if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
 
 # Subtitle font: Arial Rounded MT Bold is a Microsoft font, so it is not in git; copy it from Windows if you have it.

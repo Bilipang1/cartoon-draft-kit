@@ -2,6 +2,9 @@
 > preview, Remotion for a draft render); Bili does Blender, sound and captions. "The user" in these rules = you, except
 > where a rule is about the Blender finish. Never edit `src/engine/` or `src/videos/_fast/`: they must stay identical to
 > Bili's copy or your draft will not open on his side. When a draft is ready run `/send-draft <name>`.
+> **A new short from a script + voice-over** (whatever words the user uses): save the script to `out/<name>/SCRIPT.md`,
+> the voice to `public/<name>/voice.wav` (convert with ffmpeg if it is mp3/m4a), run `python tools/words.py <name>`,
+> then `/cartoon-fast <name>`. This overrides the /cartoon-auto routing line below. Practice short: `/cartoon-fast needle`.
 >
 > **Bili's taste** (weeks of his verdicts + the analysis why) is loaded below; it outranks your own instinct:
 

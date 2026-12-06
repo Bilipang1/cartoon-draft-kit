@@ -9,6 +9,39 @@ world in **Blender** and replays your camera, people and moving props onto it. Y
 script + VO ──► /cartoon-fast <name> ──► live draft in VideoHub ──► your notes, fixes ──► /send-draft <name> ──► zip to Bili ──► Blender
 ```
 
+## Start here
+
+**Install (one link):** [**Download the kit**](https://github.com/Bilipang1/cartoon-draft-kit/archive/refs/heads/main.zip)
+→ right-click the zip → **Extract All** → double-click **`INSTALL.cmd`** → wait for **All done** →
+double-click **Cartoon Kit** on your Desktop.
+
+**Or let Claude do it:** open Claude Code (anywhere) and paste this:
+
+```text
+Install Bili's cartoon draft kit on this PC and get it ready. I'm not technical: do every step yourself and only
+stop when I must click or sign in.
+1. If Git is missing, install it: winget install -e --id Git.Git --accept-source-agreements --accept-package-agreements
+2. Clone https://github.com/Bilipang1/cartoon-draft-kit.git to %USERPROFILE%\cartoon-draft-kit (git pull if it is already there).
+3. If cartoon-draft-kit-ref-sheets.zip is in my Downloads or on my Desktop, leave it there (the installer finds it).
+4. Run: powershell -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\cartoon-draft-kit\tools\install.ps1"
+   It takes 10-20 minutes. If a step fails, read the error, fix it and run it again.
+5. When it says "All done", tell me in two lines: close this Claude, open "Cartoon Kit" on my Desktop, and type
+   /cartoon-fast needle to make the practice video.
+```
+
+**Make a video (paste into Cartoon Kit, fill in the two lines):**
+
+```text
+New short. Name: <one lowercase word, e.g. mirror>
+Voice-over file: <drag the audio file here>
+Script:
+<paste the script>
+
+Set it up (script to out/<name>/SCRIPT.md, voice to public/<name>/voice.wav, words with tools/words.py) and run
+/cartoon-fast <name>. Follow Bili's taste in taste/INDEX.md. Ask me only at the hook pick and the cast sheet, show
+me the live draft in VideoHub, and when I say it's good run /send-draft <name> and tell me where the zip is.
+```
+
 ## What is inside
 | path | what |
 |---|---|
