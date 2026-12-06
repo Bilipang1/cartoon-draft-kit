@@ -21,36 +21,20 @@ script + VO ──► /cartoon-fast <name> ──► live draft in VideoHub ─�
 | `.claude/skills/cartoon-refined-production/` | the rules (CORE, LESSONS, REPEAT_ISSUES, stages, memories) |
 | `CLAUDE.md` | the engine rules Claude reads in every session here |
 
-## Requirements
-- Windows 10/11, [Git](https://git-scm.com), [Node.js 20+](https://nodejs.org), [Python 3.10+](https://python.org)
-  (tick "Add to PATH"), [ffmpeg](https://www.gyan.dev/ffmpeg/builds/) on PATH, Chrome or Edge.
-- [Claude Code](https://claude.com/claude-code) (desktop app or `claude` in a terminal). The pipeline spawns several
-  agents: a whole film is a few million tokens, so a Max plan is realistic.
-- [VideoHub](https://github.com/TensaikunYT/Videohub): clone it and run its `SETUP.cmd` (it installs its own Claude skill
-  and the `hub_*` tools).
+## Install (one click)
+1. Bili sends you `cartoon-kit-installer.zip`. Right-click it → **Extract All**.
+2. Double-click **`INSTALL.cmd`** in the extracted folder. Leave the window open until it says **All done**
+   (10-20 minutes the first time; say Yes if Windows asks for permission).
+3. Double-click **Cartoon Kit** on your Desktop. The first time, Claude asks you to sign in: do it in the browser.
 
-## Install
-No GitHub account needed. Download it with git (so `git pull` gets Bili's updates later):
+It installs only what is missing (Git, Node.js, Python, ffmpeg, Claude Code), puts the kit in
+`%USERPROFILE%\cartoon-draft-kit`, and adds it to your VideoHub (VideoHub must already be installed). Running it again is safe. You need Windows 10/11 and a
+Claude subscription: a whole film is a few million tokens, so a Max plan is realistic.
 
-```powershell
-git clone https://github.com/Bilipang1/cartoon-draft-kit.git
-cd cartoon-draft-kit
-```
+**Updates:** double-click **Update Cartoon Kit** on the Desktop.
 
-Without git: on the repo page, **Code → Download ZIP**, unzip it (updates then mean downloading it again).
-
-Put `cartoon-draft-kit-ref-sheets.zip` (Bili sends it separately: frames of the reference videos, never put them in git
-or online) in that folder, then:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File setup.ps1
-```
-
-**VideoHub:** Settings → Folders → add the `cartoon-draft-kit` folder with type **project**. Each short's live page
-(`live/<name>.html`) is set as the project's page by Claude (`hub_project`) when the pipeline opens it.
-
-Open Claude Code **in the `cartoon-draft-kit` folder** (desktop app: pick that folder; terminal: `claude` there). The
-commands, agents and skill load from `.claude/` automatically; nothing goes into your global `~/.claude`.
+Without the zip (no reference sheets, the planner and verifier then can't see the reference frames): download
+`INSTALL.cmd` from this page (**Code → Download ZIP**, extract, double-click `INSTALL.cmd`).
 
 ## Make a draft
 1. Put your inputs in place (lowercase name, e.g. `mirror`):
