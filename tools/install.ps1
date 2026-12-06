@@ -44,13 +44,13 @@ if ($Test) { Say 'Test run: kit part done.' Green; return }
 
 Say '4/5 Add the kit to your VideoHub' White
 # his VideoHub is already installed: find it from its Claude registration (~/.claude.json mcpServers.videohub)
-$find = "const fs=require('fs'),p=require('path'),f=p.join(require('os').homedir(),'.claude.json');try{const a=JSON.parse(fs.readFileSync(f,'utf8').replace(/^﻿/,'')).mcpServers.videohub.args[0];console.log(p.resolve(p.dirname(a),'..'))}catch{}"
+$find = "const fs=require('fs'),p=require('path'),f=p.join(require('os').homedir(),'.claude.json');try{const a=JSON.parse(fs.readFileSync(f,'utf8').trim()).mcpServers.videohub.args[0];console.log(p.resolve(p.dirname(a),'..'))}catch{}"
 $hub = (& node -e $find)
 $cfg = if ($hub) { Join-Path $hub 'data\config.json' }
 if ($cfg -and (Test-Path $cfg)) {
   Copy-Item $cfg "$cfg.before_cartoon_kit" -Force
   # watch the kit folder as ONE project (= Settings > Folders, type "project"); never touches the other folders
-  $js = "const fs=require('fs'),[f,k]=process.argv.slice(1),j=JSON.parse(fs.readFileSync(f,'utf8').replace(/^﻿/,''));j.roots=j.roots||[];if(!j.roots.some(r=>r&&String(r.path).toLowerCase()===k.toLowerCase())){j.roots.push({path:k,type:'project',enabled:true});fs.writeFileSync(f,JSON.stringify(j,null,2));}"
+  $js = "const fs=require('fs'),[f,k]=process.argv.slice(1),j=JSON.parse(fs.readFileSync(f,'utf8').trim());j.roots=j.roots||[];if(!j.roots.some(r=>r&&String(r.path).toLowerCase()===k.toLowerCase())){j.roots.push({path:k,type:'project',enabled:true});fs.writeFileSync(f,JSON.stringify(j,null,2));}"
   & node -e $js $cfg $kit
   Say "   added to VideoHub ($hub). Restart VideoHub if it is open." Green
 } else {
