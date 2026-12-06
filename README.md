@@ -22,7 +22,7 @@ script + VO ──► /cartoon-fast <name> ──► live draft in VideoHub ─�
 | `CLAUDE.md` | the engine rules Claude reads in every session here |
 
 ## Install (one click)
-1. Bili sends you `cartoon-kit-installer.zip`. Right-click it → **Extract All**.
+1. On this page click the green **Code** button → **Download ZIP**. Right-click the zip → **Extract All**.
 2. Double-click **`INSTALL.cmd`** in the extracted folder. Leave the window open until it says **All done**
    (10-20 minutes the first time; say Yes if Windows asks for permission).
 3. Double-click **Cartoon Kit** on your Desktop. The first time, Claude asks you to sign in: do it in the browser.
@@ -33,8 +33,9 @@ Claude subscription: a whole film is a few million tokens, so a Max plan is real
 
 **Updates:** double-click **Update Cartoon Kit** on the Desktop.
 
-Without the zip (no reference sheets, the planner and verifier then can't see the reference frames): download
-`INSTALL.cmd` from this page (**Code → Download ZIP**, extract, double-click `INSTALL.cmd`).
+**Reference sheets** (frames of the reference videos, not on GitHub): if Bili gives you
+`cartoon-draft-kit-ref-sheets.zip`, put it in Downloads and double-click `INSTALL.cmd` again. Without it everything
+works, but the planner and verifier can't compare against the reference frames.
 
 ## Make a draft
 1. Put your inputs in place (lowercase name, e.g. `mirror`):
