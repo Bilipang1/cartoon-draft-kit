@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Niko HOOK test, 16:9 long form (born-lore engine live renderer). Bundle: out/live/niko_hook.js (src/videos/niko/hook.ts):
+     npx esbuild src/videos/niko/hook.ts --bundle --format=esm --target=es2022 --alias:remotion=./src/engine_bornlore/remotionShim.ts --outfile=out/live/niko_hook.js
+     Space = play / pause, arrows = step a frame, click the bar = seek. -->
+<html><head><meta charset="utf-8"><title>Niko hook (16:9)</title>
+<style>html,body{margin:0;background:#0d0c10;color:#ddd;font:13px Arial;overflow:hidden}
+body>canvas{position:absolute;left:50%;top:calc(50% - 18px);transform:translate(-50%,-50%);width:min(100vw,calc((100vh - 40px)*16/9));height:auto}
+#bar{position:absolute;left:0;right:0;bottom:0;height:34px;display:flex;align-items:center;gap:10px;padding:0 12px;background:#18161c}
+#seek{flex:1;height:8px;background:#333;position:relative;cursor:pointer}#fill{position:absolute;left:0;top:0;bottom:0;background:#d8a050}
+</style>
+<script>window.STATIC_BASE = "../public/";</script>
+</head><body>
+<svg width="0" height="0" style="position:absolute"><filter id="whip" x="-10%" y="-6%" width="120%" height="112%"><feGaussianBlur stdDeviation="0 0" /></filter></svg>
+<div id="bar"><button id="pp">play</button><span id="fr">0</span><div id="seek"><div id="fill"></div></div></div>
+<script type="module">
+import "../out/live/niko_hook.js";
+const wait = () => new Promise((r) => { const k = () => (window.READY ? r() : setTimeout(k, 100)); k(); });
+await wait();
+const C = window.__config, N = Math.round(C.duration * C.fps), q = new URLSearchParams(location.search);
+let f = +(q.get("f") ?? 0), playing = q.get("play") === "1", t0 = 0, f0 = 0;
+const show = () => { window.renderOut(f / C.fps); document.getElementById("fr").textContent = `f ${f} / ${N}`; document.getElementById("fill").style.width = (100 * f / N) + "%"; };
+const pp = document.getElementById("pp");
+const toggle = () => { playing = !playing; pp.textContent = playing ? "pause" : "play"; t0 = performance.now(); f0 = f; };
+pp.onclick = toggle;
+addEventListener("keydown", (e) => { if (e.key === " ") { e.preventDefault(); toggle(); } if (e.key === "ArrowRight") { f = Math.min(N - 1, f + 1); show(); } if (e.key === "ArrowLeft") { f = Math.max(0, f - 1); show(); } });
+document.getElementById("seek").onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); f = Math.round((e.clientX - r.left) / r.width * (N - 1)); f0 = f; t0 = performance.now(); show(); };
+const loop = () => { if (playing) { f = (f0 + Math.floor((performance.now() - t0) / 1000 * C.fps)) % N; show(); } requestAnimationFrame(loop); };
+if (playing) pp.textContent = "pause";
+show(); loop();
+</script>
+</body></html>

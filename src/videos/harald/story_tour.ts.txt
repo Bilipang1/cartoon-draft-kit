@@ -1,0 +1,276 @@
+// "The Coffin in the Gateway" (Harald Sigurdsson, Sicily c. 1040; Snorri, Heimskringla, Harald's saga 10). WORLD BUILD v1
+// (2026-11-06, user: "build the world first: environment, props, characters; no animation, the storyboard + VO are not
+// sent yet"). The shots below are a WORLD TOUR for approval stills: one slow push per set, no story timing. They are
+// replaced by the real shot plan once the VO + storyboard arrive.
+// World (metres, y up): the castle stands on a rocky hilltop, its inside ground at y = 0. The walls enclose
+// x -30..30, z -36..20; the gatehouse is in the SOUTH wall (centre line z = 20) at x = 0 and the passage runs along z.
+// Outside the gate a level apron runs to z ~ 30, then the road winds down the hill (pathX) to the plain at y = -16,
+// where the Viking camp lies round z ~ 120. The sea is to the east (+x), Mount Etna far to the north-east.
+export const FPS = 30;
+export const D0 = 0; // ground height (kept for the shared engine files)
+export type V3 = [number, number, number];
+import type { LightName } from "./lights";
+
+export const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+export const smooth = (x: number) => { const u = clamp01(x); return u * u * (3 - 2 * u); };
+export const easeOut = (u: number) => 1 - (1 - clamp01(u)) ** 4;
+export const lerp = (a: number, b: number, k: number) => a + (b - a) * clamp01(k);
+
+// ---------------- the castle ----------------
+/** inside paving top: cards stand ON it */
+export const FLOOR_C = 0.05;
+export const WALL_Z = 20, WALL_T = 3.2, WALL_H = 9.5, WALK_Y = WALL_H - 1.4;
+export const CX0 = -30, CX1 = 30, CZ0 = -36;
+/** the gatehouse: passage width / height, its z span (outer face z1, inner face z0), the gate towers' half width + height */
+export const GATE_W = 4.2, GATE_H = 5.6, GH_Z0 = 16.6, GH_Z1 = 23.6, GT_X = 7.4, GT_H = 15.5;
+/** the gate's two oak leaves hang at the inner end of the passage and open inward (into the town) */
+export const DOOR_Z = 17.5;
+/** the coffin set across the passage (the reveal), the iron bar from it to the left leaf */
+export const GATE_COFFIN: V3 = [0, 0.0, 20.2];
+/** the church (Byzantine cross-in-square with a drum dome) faces south onto the forecourt */
+export const CHURCH: V3 = [-2, 0, -24], PIAZZA: V3 = [-1, 0, -10];
+/** the wall stair: inside the south wall, west of the gate, climbing west */
+export const STAIR_X0 = -9.5, STAIR_X1 = -21.5;
+/** the postern: a small side door in the east wall */
+export const POSTERN: V3 = [CX1, 0, -6];
+
+// ---------------- the hill, the road, the plain ----------------
+export const PLAIN_Y = -26;
+/** the road from the gate down to the plain: x as a function of z (straight over the apron, then winding) */
+export const pathX = (z: number) => (z < 30 ? 0 : 10 * Math.sin((z - 30) / 21));
+/** ground height outside the walls (cards and props stand on this; the terrain mesh adds rocks + noise away from the road) */
+export const gY = (x: number, z: number) => {
+  const dx = Math.max(0, Math.abs(x) - 34), dz = Math.max(0, z - 30, CZ0 - 4 - z), d = Math.hypot(dx, dz);
+  return PLAIN_Y * smooth(d / 72);
+};
+/** the Viking camp on the plain below the hill; the chief's tent stands apart, facing the castle, the coffin on trestles before it */
+export const CAMP: V3 = [-4, PLAIN_Y, 124], CHIEF_TENT: V3 = [8, PLAIN_Y, 114], CAMP_COFFIN: V3 = [8, PLAIN_Y, 109.6];
+/** the procession on the apron outside the gate: the coffin on its bier under the linen canopy */
+export const ROAD_COFFIN: V3 = [0, 0, 37];
+/** v5: the church interior, built as its own room far behind the castle (no outdoor lens sees it) */
+export const CHURCH_IN: V3 = [0, 0, -470];
+
+// ---------------- the world tour (approval stills) ----------------
+export type Light = LightName;
+export type Place = "hall" | "town" | "road" | "camp" | "gate";
+export type ShotDef = { id: number; a: number; b: number; light: Light; place: Place; sunAz?: number; sunEl?: number };
+const SH = (id: number, a: number, b: number, light: Light, place: Place, sun?: [number, number]): ShotDef =>
+  ({ id, a, b, light, place, ...(sun ? { sunAz: sun[0], sunEl: sun[1] } : {}) });
+const N = 30; // frames per tour shot
+export const TOUR: { id: number; name: string }[] = [
+  { id: 1, name: "establishing: the castle on its hill, the camp below" }, { id: 2, name: "the gate from the road" },
+  { id: 3, name: "the battlements over the gate" }, { id: 4, name: "the foot of the walls: a month of broken ladders" },
+  { id: 5, name: "the Viking camp by day" }, { id: 6, name: "night: the chief's tent, the coffin on trestles" },
+  { id: 7, name: "the church forecourt: the bishop and the priests" }, { id: 8, name: "the town street inside the gate" },
+  { id: 9, name: "the gateway passage: coffin, iron bar, the doors" }, { id: 10, name: "the procession: coffin, canopy, banners" },
+  { id: 11, name: "golden hour from the sea side, Etna behind" }, { id: 12, name: "inside the church: the bishop before the iconostasis" },
+  { id: 13, name: "v7 props: the chief's arms, horns + pay chest by his tent" }, { id: 14, name: "v7 props: the vestry kit in the forecourt" },
+  { id: 15, name: "v7 props: the siege debris round the burnt ram" },
+];
+export const SHOTS: ShotDef[] = [
+  SH(1, 0, N, "day", "road", [150, 40]), SH(2, N, 2 * N, "day", "gate", [140, 42]), SH(3, 2 * N, 3 * N, "day", "town", [140, 40]),
+  SH(4, 3 * N, 4 * N, "day", "road", [140, 40]), SH(5, 4 * N, 5 * N, "day", "camp", [150, 42]), SH(6, 5 * N, 6 * N, "night", "camp"),
+  SH(7, 6 * N, 7 * N, "day", "town", [140, 48]), SH(8, 7 * N, 8 * N, "day", "town", [165, 66]), SH(9, 8 * N, 9 * N, "day", "town", [150, 50]),
+  SH(10, 9 * N, 10 * N, "golden", "road", [150, 24]), SH(11, 10 * N, 11 * N, "day", "road", [150, 38]), SH(12, 11 * N, 12 * N, "interior", "hall", [58, 55]),
+  SH(13, 12 * N, 13 * N, "day", "camp", [150, 42]), SH(14, 13 * N, 14 * N, "day", "town", [145, 48]), SH(15, 14 * N, 15 * N, "day", "road", [160, 40]), // camera-relative: ~150 = the 3/4 key from behind the lens // the sun from the upper right, through the clerestory
+];
+export const TOTAL = 15 * N;
+export const WHIP_CUTS: Record<number, [number, number]> = {};
+export const XFADE: Record<number, number> = {}; // the tour cuts hard between sets
+export const whipBlur = (_f: number) => 0;
+export const FLASH_AT = -1000;
+export const shotOf = (id: number) => SHOTS.find((s) => s.id === id) ?? SHOTS[0];
+export const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? SHOTS[SHOTS.length - 1];
+export const layersAt = (f: number): { id: number; alpha: number }[] => [{ id: shotAt(f).id, alpha: 1 }];
+
+export type Cam = { pos: V3; look: V3; fov: number; roll: number };
+type Shot = Partial<Cam> & { pos: V3; look: V3 };
+type Key = { f: number; dur?: number; cut?: boolean; s: (f: number) => Shot };
+/** reference camera ease: symmetric smootherstep */
+export const glide = (u: number) => { const x = clamp01(u); return x * x * x * (x * (6 * x - 15) + 10); };
+const dist = (p: V3, q: V3) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+const tanH = (fov: number) => Math.tan((fov * Math.PI) / 360);
+/** perceived-uniform blend: image scale ~ 1/distance, so log(distance to the destination's look point) moves with k */
+const mix = (a: Cam, b: Cam, k: number): Cam => {
+  const dA = dist(a.pos, b.look), dB = dist(b.pos, b.look);
+  const s = Math.abs(dA - dB) < 1e-6 ? k : (dA - dA ** (1 - k) * dB ** k) / (dA - dB);
+  return {
+    pos: a.pos.map((v, i) => v + (b.pos[i] - v) * s) as V3, look: a.look.map((v, i) => v + (b.look[i] - v) * s) as V3,
+    fov: (360 / Math.PI) * Math.atan(tanH(a.fov) ** (1 - k) * tanH(b.fov) ** k), roll: a.roll + (b.roll - a.roll) * k,
+  };
+};
+const full = (c: Shot): Cam => ({ fov: 40, roll: 0, ...c });
+const run = (keys: Key[], f: number) => {
+  let cur = full(keys[0].s(f));
+  for (let i = 1; i < keys.length; i++) {
+    const k = keys[i];
+    if (f < k.f) break;
+    cur = k.cut ? full(k.s(f)) : mix(cur, full(k.s(f)), glide((f - k.f) / (k.dur ?? 23)));
+  }
+  return cur;
+};
+const T = (f: number) => f / FPS;
+/** push-in factor since f0: the subject grows ~rate per frame; `punch` raises it (8 f soft edges) for the first n frames */
+const pushK = (f: number, f0: number, rate: number, punch = 0, n = 30) => {
+  const x = Math.max(0, f - f0);
+  let s = rate * x;
+  if (punch > rate) for (let i = 0; i < Math.min(x, n); i++) s += (punch - rate) * Math.max(0, Math.min(1, (i + 0.5) / 8, (n - i - 0.5) / 8));
+  return Math.exp(-s);
+};
+const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>
+  ({ pos: [look[0] + (pos[0] - look[0]) * k, look[1] + (pos[1] - look[1]) * k, look[2] + (pos[2] - look[2]) * k], look, ...rest });
+/** a held framing that creeps in: pos -> look, fov, push rate from f0 (optional punch) */
+const hold = (pos: V3, look: V3, fov: number, f0: number, rate = 0.0025, roll = 0, punch = 0) => (f: number): Shot =>
+  dolly(pos, look, pushK(f, f0, rate, punch), { fov, roll });
+const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+
+// ---------------- r9 framing solver ----------------
+// User 2026-11-04: "there is always an issue with the framing: too zoomed in, or left, or right, or down". Every shot is
+// now placed by numbers instead of hand-typed lens positions: the focal point P sits at screen (sx, sy) in ndc (+ = right
+// / up), a subject H metres tall fills k of the frame height (skill: heroes ~35-55 %), seen from orbit azimuth az (deg,
+// 0 = from +z, 90 = from +x) and elevation el (deg, + = from above). world.ts frames by lens shift with the look point
+// FRAME_UP (0.16 ndc) above the centre; the look point is offset so P lands where asked.
+type Orb = { P: V3; az: number; el: number; fov: number; r?: number; H?: number; k?: number; sx?: number; sy?: number; roll?: number };
+const FRAME_NDC = 0.16;
+const orbit = (o: Orb): Shot => {
+  const tv = Math.tan((o.fov * Math.PI) / 360), th = (tv * 9) / 16;
+  const r = o.r ?? (o.H ?? 1.7) / (2 * (o.k ?? 0.45) * tv);
+  const a = (o.az * Math.PI) / 180, e = (o.el * Math.PI) / 180;
+  const d: V3 = [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)];
+  const hl = Math.hypot(d[0], d[2]) || 1, R: V3 = [d[2] / hl, 0, -d[0] / hl]; // screen right, seen from the lens
+  const sx = o.sx ?? 0, sy = o.sy ?? 0;
+  return { pos: [o.P[0] + d[0] * r, o.P[1] + d[1] * r, o.P[2] + d[2] * r],
+    look: [o.P[0] - R[0] * sx * r * th, o.P[1] - (sy - FRAME_NDC) * r * tv, o.P[2] - R[2] * sx * r * th], fov: o.fov, roll: o.roll ?? 0 };
+};
+/** skill: eased moves that never stop dead (about 60 % eased, 40 % linear) */
+const ez = (u: number) => { const x = clamp01(u); return 0.6 * glide(x) + 0.4 * x; };
+/** one shot = framing A easing to framing B over [g0, g1] (its one motivated move) plus a slow push-in from p0; `follow`
+ *  makes P track a moving subject, the look trailing it by 3 f */
+const move = (A: Orb, B: Partial<Orb>, g0: number, g1: number, push = 0.0015, p0 = g0, follow?: (f: number) => V3) => (f: number): Shot => {
+  const u = ez((f - g0) / Math.max(1, g1 - g0)), L = (x: number, y: number | undefined) => (y === undefined ? x : x + (y - x) * u);
+  const P0 = follow ? follow(f - 3) : A.P, P: V3 = B.P && !follow ? [L(A.P[0], B.P[0]), L(A.P[1], B.P[1]), L(A.P[2], B.P[2])] : P0;
+  const o: Orb = { P, az: L(A.az, B.az), el: L(A.el, B.el), fov: L(A.fov, B.fov), sx: L(A.sx ?? 0, B.sx), sy: L(A.sy ?? 0, B.sy), roll: L(A.roll ?? 0, B.roll) };
+  const grow = Math.exp(push * Math.max(0, f - p0));
+  if (A.r !== undefined) o.r = L(A.r, B.r) / grow; else { o.H = A.H; o.k = L(A.k ?? 0.45, B.k) * grow; }
+  return orbit(o);
+};
+type Pl = { pos: V3; look: V3; fov: number; roll?: number };
+/** an explicit lens path (ground-level and gate shots): A eases to B over [g0, g1], plus a slow push from p0 */
+const line = (A: Pl, B: Partial<Pl>, g0: number, g1: number, push = 0.0012, p0 = g0) => (f: number): Shot => {
+  const u = ez((f - g0) / Math.max(1, g1 - g0)), M = (x: V3, y?: V3): V3 => (y ? [x[0] + (y[0] - x[0]) * u, x[1] + (y[1] - x[1]) * u, x[2] + (y[2] - x[2]) * u] : x);
+  return dolly(M(A.pos, B.pos), M(A.look, B.look), pushK(f, p0, push), { fov: A.fov + ((B.fov ?? A.fov) - A.fov) * u, roll: A.roll ?? 0 });
+};
+
+/** r13 the reference's flight to a far place (ref 13 railroad f262-300: up out of the canyon, the far town level on the
+ *  horizon, a rush with streaks, a hard brake into the new framing). ONE move A -> B over [f0, f1]: the look settles on
+ *  the destination by `lookBy` of the move, the lens path bends through C, the image of B's look point grows at a
+ *  log-uniform rate (perceived-uniform approach) on a smootherstep with a late peak; zoomAt adds the streaks. */
+const fly = (A: Shot, B: Shot, C: V3, f0: number, f1: number, lookBy = 0.4) => (f: number): Shot => {
+  const x = clamp01((f - f0) / (f1 - f0)), u = glide(x ** 1.2);
+  const dA = dist(A.pos, B.look), dB = dist(B.pos, B.look);
+  const s = Math.abs(dA - dB) < 1e-6 ? u : (dA - dA ** (1 - u) * dB ** u) / (dA - dB);
+  const q = (i: number) => (1 - s) ** 2 * A.pos[i] + 2 * (1 - s) * s * C[i] + s * s * B.pos[i];
+  return { pos: [q(0), q(1), q(2)], look: L3(A.look, B.look, smooth(x / lookBy)), roll: lerp(A.roll ?? 0, B.roll ?? 0, u),
+    fov: (360 / Math.PI) * Math.atan(tanH(A.fov ?? 40) ** (1 - u) * tanH(B.fov ?? 40) ** u) };
+};
+
+
+/** turn a framing's look about its lens (the whip swing) */
+const yawLook = (c: Shot, a: number): Shot => {
+  if (!a) return c;
+  const vx = c.look[0] - c.pos[0], vz = c.look[2] - c.pos[2];
+  return { ...c, look: [c.pos[0] + vx * Math.cos(a) - vz * Math.sin(a), c.look[1], c.pos[2] + vx * Math.sin(a) + vz * Math.cos(a)] };
+};
+
+const L3 = (a: V3, b: V3, k: number): V3 => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+const blendS = (a: Shot, b: Shot, k: number): Shot => ({ pos: L3(a.pos, b.pos, k), look: L3(a.look, b.look, k), fov: lerp(a.fov ?? 40, b.fov ?? 40, k), roll: lerp(a.roll ?? 0, b.roll ?? 0, k) });
+
+// ---------------- the tour cameras: one slow push per set (lens heights on "road" shots are above the ground) ----------------
+const tour = (a: number, pos: V3, look: V3, fov: number, pos2?: V3, push = 0.0016): Key[] =>
+  [{ f: a, cut: true, s: pos2 ? line({ pos, look, fov }, { pos: pos2 }, a, a + N, push) : hold(pos, look, fov, a, push) }];
+const CAMS: Record<number, Key[]> = {
+  1: tour(0, [-44, 20, 70], [0, 6, 6], 50), // v9 verifier: the castle fills the upper half, the road leads to the gate
+  2: tour(N, [6.8, 1.6, 39.5], [0, 6.2, 21.6], 54),
+  3: tour(2 * N, [-24.5, 9.8, 19.0], [-9, 9.5, 20.5], 60), // v7d: the pan out over the parapet pulled a near guard into the edge
+  4: tour(3 * N, [-25, 6.5, 34], [-15, 1.2, 22.8], 52),
+  5: tour(4 * N, [24, PLAIN_Y + 3.6, 140], [0, PLAIN_Y + 1.4, 117], 52), // v4: down among the tents from the east (the road runs at x ~ -9)
+  6: tour(5 * N, [-0.5, PLAIN_Y + 1.85, 102.5], [8, PLAIN_Y + 1.3, 110.6], 48),
+  7: tour(6 * N, [5.6, 1.75, -4.6], [-3.2, 5.0, -20.5], 56), // v6 verifier: was inside the house at (6.4, -0.4); now 32 deg off the front
+  8: tour(7 * N, [0.7, 1.75, 15.4], [0, 4.8, -6], 54),
+  9: tour(8 * N, [1.4, 1.6, 10.5], [-0.85, 2.1, 18.3], 50), // v7: the left leaf + the bar foot in frame
+  10: tour(9 * N, [7.5, 1.75, 40.5], [0, 3.4, 36.6], 52),
+  11: tour(10 * N, [72, 62, 82], [0, 6, 0], 44),
+  13: tour(12 * N, [17.2, PLAIN_Y + 2.0, 117.6], [15.0, PLAIN_Y + 0.55, 112.8], 48),
+  14: tour(13 * N, [-6.0, 1.9, -9.6], [-9.3, 1.0, -13.8], 50),
+  15: tour(14 * N, [11.4, 2.0, 35.6], [15.9, 0.85, 29.4], 50),
+  12: tour(11 * N, [CHURCH_IN[0] + 0.7, 2.2, CHURCH_IN[2] + 16.2], [CHURCH_IN[0], 5.4, CHURCH_IN[2] - 8], 66), // v6: the ref's view down the nave from the west door
+};
+const KICKS: [number, number][] = [];
+const FLY_WIN: Record<number, [number, number, number]> = {};
+
+export const kickAt = (t: number) => {
+  let a = 0;
+  for (const [t0, g] of KICKS) {
+    const n = Math.floor((t - t0) * FPS + 1e-6);
+    if (n >= 0 && n < 7) a += g * (n % 2 ? -1 : 1) * (1 - n / 7) ** 1.5;
+  }
+  return a;
+};
+/** "road" shots are laid out relative to the ground: lift lens + look onto the hill (gY) */
+const onHill = (id: number, c: Cam): Cam => (shotOf(id).place !== "road" ? c : { ...c, pos: [c.pos[0], c.pos[1] + gY(c.pos[0], c.pos[2]), c.pos[2]], look: [c.look[0], c.look[1] + gY(c.look[0], c.look[2]), c.look[2]] });
+export const camAt = (id: number, f: number): Cam => {
+  const c = onHill(id, run(CAMS[id], f)), a = kickAt(T(f));
+  if (!a) return c;
+  const d: V3 = [c.look[0] - c.pos[0], c.look[1] - c.pos[1], c.look[2] - c.pos[2]];
+  const L = Math.hypot(...d), h = Math.hypot(d[0], d[2]) || 1;
+  const m = (3 / 640) * Math.tan((c.fov * Math.PI) / 360) * L * a;
+  return { ...c, look: [c.look[0] - (d[2] / h) * m, c.look[1] + 0.6 * m, c.look[2] + (d[0] / h) * m], roll: c.roll + a * 0.004 };
+};
+/** r13 forward-flight streak strength for lensblur ZoomBlurEffect: the image of the look point grows by `rate` per frame;
+ *  only inside the fly() windows (cranes and pushes stay clean) (ref 13: ~10 f of heavy blur at the peak) */
+export const zoomAt = (id: number, f: number) => {
+  const w = FLY_WIN[id];
+  if (!w || f < w[0] || f > w[1]) return 0;
+  const a = camAt(id, f), b = camAt(id, f + 1);
+  const d: V3 = [a.look[0] - a.pos[0], a.look[1] - a.pos[1], a.look[2] - a.pos[2]], L = Math.hypot(...d) || 1;
+  const v = ((b.pos[0] - a.pos[0]) * d[0] + (b.pos[1] - a.pos[1]) * d[1] + (b.pos[2] - a.pos[2]) * d[2]) / L;
+  return Math.min(0.1, Math.max(0, v / L - 0.008) * w[2]); // approaching only: pull-backs never streak
+};
+/** frame at which the current key's move has finished (for picking billboard views per key, not per frame) */
+export const keyEnd = (id: number, f: number) => {
+  let e = 0;
+  for (const k of CAMS[id]) if (f >= k.f) e = k.f + (k.cut ? 0 : k.dur ?? 23);
+  return Math.max(f, e);
+};
+
+
+
+// ---------------- lens: depth of field + foreground framing ----------------
+export type Dof = { id: number; f: number; dur?: number; cInf: number; focus?: (f: number) => V3 };
+export const DOF: Dof[] = [
+  { id: 1, f: 0, cInf: 0 }, { id: 2, f: N, cInf: 0 }, { id: 3, f: 2 * N, cInf: 4, focus: () => [-14, 9.4, 20.6] }, { id: 4, f: 3 * N, cInf: 0 },
+  { id: 5, f: 4 * N, cInf: 0 }, { id: 6, f: 5 * N, cInf: 6, focus: () => [CAMP_COFFIN[0], CAMP_COFFIN[1] + 1.2, CAMP_COFFIN[2]] },
+  { id: 7, f: 6 * N, cInf: 4, focus: () => [0, 1.5, -10] }, { id: 8, f: 7 * N, cInf: 3, focus: () => [0, 1.5, 5] },
+  { id: 9, f: 8 * N, cInf: 5, focus: () => [GATE_COFFIN[0], 1.0, GATE_COFFIN[2]] }, { id: 10, f: 9 * N, cInf: 5, focus: () => [ROAD_COFFIN[0], 1.6 + gY(0, ROAD_COFFIN[2]), ROAD_COFFIN[2]] },
+  { id: 11, f: 10 * N, cInf: 0 }, { id: 12, f: 11 * N, cInf: 7, focus: () => [CHURCH_IN[0] - 0.4, 1.6, CHURCH_IN[2] + 9.2] },
+  { id: 13, f: 12 * N, cInf: 6, focus: () => [15.6, PLAIN_Y + 0.9, 113.3] }, { id: 14, f: 13 * N, cInf: 6, focus: () => [-8.3, 1.0, -13.4] }, { id: 15, f: 14 * N, cInf: 4, focus: () => [15.2, 1.0, 29.5] }, // v6 verifier: focus on the near group, the apse soft
+];
+
+export const dofAt = (f: number, id = shotAt(f).id) => {
+  const L = DOF.filter((d) => d.id === id);
+  let i = 0; while (i + 1 < L.length && f >= L[i + 1].f) i++;
+  const d = L[i], p = L[Math.max(0, i - 1)];
+  const k = d.dur ? glide((f - d.f) / d.dur) : 1;
+  return { cInf: p.cInf + (d.cInf - p.cInf) * k, focus: d.focus };
+};
+export const focusAt = (id: number, f: number): V3 => {
+  const d = dofAt(f, id);
+  if (!d.focus) return camAt(id, f).look;
+  const p = d.focus(f);
+  return shotOf(id).place === "road" ? [p[0], p[1] + gY(p[0], p[2]), p[2]] : p;
+};
+
+
+/** near framing objects: visible while a <= f < b; kit = a GLB name accepted by build.ts kitClone() */
+export type Fg = { a: number; b: number; kit: string; pos: V3; s?: number; yaw?: number };
+export const FOREGROUND: Fg[] = [];

@@ -1,0 +1,158 @@
+// Edison vs Tesla, take E (storyboard v2 card E, approved 2026-11-12): f682-822.
+// VO (real words, public/edison/words.json): "In@682 the corner@688, the death-row guy@703-720 who was meant to get the
+// chair today@743-755 is gooning@762 too@770. Since@782 it's his last day@794 anyway@809-819,"
+// Card E: the lens dives back down from the aerial through the same window and lands in the back-left corner @700 on the
+// convict (knee-up 3/4), follows him (front 3/4) the few steps into his cell and settles on him gooning. He sits on a stool
+// outside his open cell, nervous (knee bounce, drumming fingers, sweat drop, eyes flicking to the chair); when the camera
+// arrives he gets up, walks into the cell, sits on the bunk, starts gooning on "gooning" with the same weird face; on
+// "last day anyway" a thought bubble rises beside his head with a coffin in it.
+// My readings (flagged to the user): the dive comes back in BACKWARDS (CORE §3: a subject behind the lens = a backward
+// fly-over, not a 180 deg swing; take D ends looking away from the prison), so no streaks (the engine streaks only an
+// approaching lens) and the window frame sweeps in round the picture instead; inside, the corner sits right beside the
+// window, so one ~22 deg pan lands on him. The knee bounce is a small whole-body bounce (the engine has no knee-only
+// bounce). Walking INTO a corner cell shows his back for ~1 s before he turns round to sit.
+import { smooth, clamp01 } from "../../engine/math";
+import type { V3 } from "../../engine/math";
+import { put, gait, turnTo, Stage, CamInfo, FxPlace } from "../../engine/act";
+import { A, mir, mixA, REST_L, REST_R } from "../../engine/arms";
+import { Pen, convict, ArmPose, FrontOpts } from "../../engine/toon";
+import { WINDOWS, STOOL } from "./set";
+
+const ss = (f: number, a: number, b: number) => smooth((f - a) / (b - a));
+const K = (f: number, pos: V3, look: V3, fov: number) => ({ f, pos, look, fov });
+const WZ = WINDOWS[0], WY = 2.415; // the same upper middle pane take D left through
+
+// ---------------- the camera (appended to take D's FLOW_KEYS after its top @682) ----------------
+export const E_KEYS = [
+  K(687, [-50, 46, 12.5], [-150, 2, -8], 56),        // the top: it eases to a stop and starts falling BACK toward the prison
+  K(691, [-29, 21, 4.5], [-80, 3, -5], 56),         //   the dive (late speed peak), high over the cell block (roof 9.6 m)
+  K(694, [-14, 6.8, 0], [-30, 3.5, -3], 56),         //   over the yard, 2.6 m off the pole line
+  K(697, [-6.4, WY, WZ], [-14, 2.8, -3.2], 54),      //   level with the pane, on its axis, the look already easing right
+  K(699, [-4.0, WY, WZ], [-8.5, 1.8, -3.4], 52),     //   back through it (between the bars), the interior dissolving in
+  K(703, [-2.45, 1.8, -1.95], [-4.25, 1.0, -3.3], 50), // braking inside, off to the room side of him (2 m clear), the pan leading onto him
+  K(708, [-1.68, 1.3, -2.32], [-3.95, 0.85, -3.22], 50), // landed: the convict knee-up 3/4 on his stool (2.4 m), "death-row"@703
+  K(714, [-1.72, 1.29, -2.3], [-3.9, 0.92, -3.25], 50),  //   creep while he stands up (707-714)
+  K(728, [-2.1, 1.4, -1.5], [-3.5, 1.05, -3.6], 50),     // following him to the cell door, on his front 3/4
+  K(746, [-2.8, 1.45, -1.68], [-3.55, 0.98, -4.3], 50),  //   round to look in through the open door as he walks in
+  K(764, [-2.88, 1.42, -1.64], [-3.6, 1.0, -4.42], 50),  //   he turns, sits on the bunk, starts gooning @762
+  K(822, [-2.94, 1.4, -1.88], [-3.6, 1.04, -4.42], 49),  // slow creep in through the gooning + the bubble
+];
+
+// ---------------- the convict ----------------
+const STAND_UP = 707, SAT = 761, GOON = 762, BUB = 790;
+/** his walk: stool -> to the door -> into the cell -> the spot in front of the bunk (he turns there and sits back) */
+const PATH: [number, number][] = [[STOOL[0], STOOL[2]], [-3.47, -3.48], [-3.5, -4.15], [-3.6, -4.3]];
+const SEAT_PT: [number, number] = [-3.62, -4.42]; // on the bunk's front edge (the A-D bench spot, 0.13 m in front of it)
+const segs = PATH.slice(1).map((p, i) => Math.hypot(p[0] - PATH[i][0], p[1] - PATH[i][1]));
+const LEN = segs.reduce((a, b) => a + b, 0);
+const W0 = 714, W1 = 746; // ~1.1 m/s: a nervous shuffle
+const walked = (g: number) => LEN * ss(g, W0, W1);
+const along = (d: number): [number, number] => {
+  let i = 0; while (i < segs.length - 1 && d > segs[i]) { d -= segs[i]; i++; }
+  const a = PATH[i], b = PATH[i + 1], u = clamp01(d / segs[i]);
+  return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+};
+/** heading along the walk: the chord over +-0.25 m, so the corner at the door is a turn over a few frames, not a pop */
+const walkDir = (d: number): [number, number] => {
+  const a = along(Math.max(0, d - 0.25)), b = along(Math.min(LEN, d + 0.25)), n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  return [(b[0] - a[0]) / n, (b[1] - a[1]) / n];
+};
+const FACE_CHAIR: [number, number] = [1, 0], FACE_OUT: [number, number] = [0, 1];
+/** hands on the knees (seated), the left fingers drumming on a 4 f beat while he waits */
+const KNEE_L = A([-0.3, 0.55], [-0.2, 0.93], "palm"), KNEE_R = mir(KNEE_L);
+/** the gooning arm: the approved seated LAP (Tesla's), the free hand on his knee */
+const LAP: ArmPose = { e: [-0.16, 0.86], h: [0.2, 0.92], front: true, hold: "fist" };
+
+export const convictE = (out: Stage, cam: CamInfo, f: number, t: number) => {
+  const o = convict(0);
+  // ---- before take E: on his stool by the open cell, facing the chair (storyboard: there from f0) ----
+  if (f < 682) { put(out, cam, t, o, "convict", 6, STOOL[0], 0, STOOL[2], { expr: "neutral", mode: "sit", seat: 0.98, chair: 1, arms: { l: KNEE_L, r: KNEE_R } }, FACE_CHAIR); return; }
+  const d = walked(f), [x0, z0] = along(d);
+  let x = x0, z = z0, dir: [number, number] = FACE_CHAIR;
+  let mode: FrontOpts["mode"] = "sit", seat = 0.98, chair = 1, phase = 0, stride = 1, crouch: number | undefined, lift = 0, look: number | undefined;
+  let arms: FrontOpts["arms"] = { l: KNEE_L, r: KNEE_R };
+  if (f < STAND_UP) {
+    // nervous idle: the knee bounce (~4 Hz, on ones), drumming fingers, the eyes flicking to the chair and back
+    lift = 0.011 * Math.abs(Math.sin((Math.PI * (f - 682)) / 7.5));
+    const drum = Math.floor(f / 2) % 4 === 0 ? -0.025 : 0;
+    arms = { l: { ...KNEE_L, h: [KNEE_L.h[0], KNEE_L.h[1] + drum] }, r: KNEE_R };
+    look = (f >= 688 && f < 694) || (f >= 700 && f < 705) ? 0.95 : undefined;
+  } else if (f < W0) {
+    // the stand-up: leans in, pushes off the knees (anticipation dip), up to standing; turning toward the door
+    const up = ss(f, STAND_UP + 2, W0);
+    seat = 0.98 + 0.42 * up; chair = 1 - up;
+    crouch = f < STAND_UP + 4 ? 0.12 * ss(f, STAND_UP, STAND_UP + 4) : 0.12 * (1 - ss(f, STAND_UP + 4, W0));
+    dir = turnTo(FACE_CHAIR, walkDir(0.01), ss(f, STAND_UP + 3, W0 + 2));
+    arms = { l: KNEE_L, r: KNEE_R };
+  } else if (f < W1 + 1) {
+    const g = gait(walked, W0 - 1, f, "stroll", 1.1);
+    mode = g.mode; phase = g.phase; stride = g.stride;
+    dir = f < W0 + 3 ? turnTo(FACE_CHAIR, walkDir(0.01), ss(f, STAND_UP + 3, W0 + 2)) : walkDir(d);
+    const k = ss(f, W0, W0 + 5); // knees -> hanging, then the walk swing takes the arms
+    arms = k < 1 ? { l: mixA(KNEE_L, REST_L, k), r: mixA(KNEE_R, REST_R, k) } : undefined;
+    look = f >= 740 && f < 745 ? 0.9 : undefined; // a glance back at the chair on "chair today"
+  } else {
+    // in front of the bunk: turns round (through his side toward the room) and sits back onto it like take A
+    mode = "stand";
+    dir = turnTo(walkDir(LEN), FACE_OUT, ss(f, W1, W1 + 8));
+    const down = ss(f, W1 + 5, SAT);
+    if (down > 0) { mode = "sit"; seat = 1.4 - 0.42 * down; chair = down; }
+    x = x0 + (SEAT_PT[0] - x0) * down; z = z0 + (SEAT_PT[1] - z0) * down;
+    crouch = down > 0 && down < 1 ? 0.1 * Math.sin(down * Math.PI) : undefined;
+    const kn = ss(f, W1 + 4, SAT - 1);
+    arms = { l: mixA(REST_L, KNEE_L, kn), r: mixA(REST_R, KNEE_R, kn) };
+    if (f >= SAT) { // the goon (take B's clock + smear), starting on "gooning"@762
+      const g = Math.max(0, f - GOON), go = ss(f, SAT, GOON);
+      arms = { l: mixA(KNEE_L, { ...LAP, smear: f >= GOON ? 0.3 + 0.3 * ss(f, GOON, GOON + 12) : 0, pump: (g * 0.21) % 1 }, go), r: KNEE_R };
+    }
+    look = f >= 750 && f < 755 ? 0.9 : undefined; // "today": one more look at the chair as he turns
+  }
+  const goon = f >= GOON;
+  const expr = f < 682 ? "neutral" : !goon ? "nervous" : "goon";
+  const wob = goon ? ss(f, GOON, GOON + 8) : 0;
+  put(out, cam, t, o, "convict", 6, x, 0, z, {
+    expr, swaps: [GOON / 30], mode, phase, stride, seat, chair, crouch, lift: lift || undefined, look, arms,
+    tilt: wob * 1.2 * Math.sin(f * 0.9), headTilt: wob * 2.5 * Math.sin(f * 0.37), // take B's goofy wobble
+    headUp: f >= BUB && f < BUB + 6 ? 0.04 * Math.sin(((f - BUB) / 6) * Math.PI) : undefined, // a little lift as the thought pops
+  }, dir);
+  const b = bubbleE(f, cam); if (b) out.fx.push(b);
+};
+
+// ---------------- the coffin thought bubble ----------------
+/** where the bubble sits: up and to the right of his head as the final lens sees it (toward frame centre, tail down to
+ *  him), then slid toward the lens to 55 % of the way (same picture, smaller + nearer) so it reads in front of the bars */
+const HEAD: V3 = [SEAT_PT[0], 1.38, SEAT_PT[1]];
+const LENS_END: V3 = E_KEYS[E_KEYS.length - 2].pos;
+const BUB_AT: V3 = (() => {
+  const fx = HEAD[0] - LENS_END[0], fz = HEAD[2] - LENS_END[2], n = Math.hypot(fx, fz), R = [-fz / n, fx / n]; // screen right
+  const P: V3 = [HEAD[0] + 0.5 * R[0], HEAD[1] + 0.32, HEAD[2] + 0.5 * R[1]], s = 0.55;
+  return [LENS_END[0] + s * (P[0] - LENS_END[0]), LENS_END[1] + s * (P[1] - LENS_END[1]), LENS_END[2] + s * (P[2] - LENS_END[2])];
+})();
+const BUB_W = 0.62 * 0.55;
+/** ease out with a small overshoot */
+const backOut = (u: number, k = 1.0) => { const x = clamp01(u) - 1; return u <= 0 ? 0 : 1 + (k + 1) * x * x * x + k * x * x; };
+const bubbleE = (f: number, _cam: CamInfo): FxPlace | null => {
+  if (f < BUB) return null;
+  const pop = backOut((f - BUB) / 6), rise = 0.04 * (1 - ss(f, BUB, BUB + 10)), bob = Math.round(((f - BUB) % 24) / 24 * 8) / 8;
+  return { key: `kemBubble|${bob}`, cw: 512, ch: 512, draw: (p) => coffinBubble(p, bob), x: BUB_AT[0], y: BUB_AT[1] - rise, z: BUB_AT[2], w: BUB_W * pop, h: BUB_W * pop };
+};
+const INK = "#241726";
+/** a cloud of circles (ink rim, cream fill), two trailing puffs toward the bottom-left (to his head), a pine coffin
+ *  inside: six-sided, lid line, a pale cross, brass handles; it bobs gently on a 24 f loop */
+const coffinBubble = (p: Pen, ph: number) => {
+  const g = p.g, C: [number, number, number][] = [[256, 220, 150], [150, 245, 105], [362, 245, 105], [200, 140, 100], [320, 140, 100], [256, 320, 110], [160, 320, 85], [352, 320, 85]];
+  for (const [x, y, r] of C) { g.fillStyle = INK; g.beginPath(); g.arc(x, y, r + 9, 0, Math.PI * 2); g.fill(); }
+  for (const [x, y, r] of [[92, 432, 30], [52, 482, 18]] as const) { g.fillStyle = INK; g.beginPath(); g.arc(x, y, r + 7, 0, Math.PI * 2); g.fill(); g.fillStyle = "#fbf6ec"; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+  for (const [x, y, r] of C) { g.fillStyle = "#fbf6ec"; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+  // the coffin, lying tilted, head end up-left
+  g.save(); g.translate(256, 238 - 6 * Math.sin(ph * Math.PI * 2)); g.rotate(-0.42 + 0.04 * Math.sin(ph * Math.PI * 2));
+  const hex: [number, number][] = [[-150, -10], [-108, -52], [140, -36], [150, 0], [140, 36], [-108, 52]];
+  const shape = (s: number) => { g.beginPath(); hex.forEach(([x, y], i) => (i ? g.lineTo(x * s, y * s) : g.moveTo(x * s, y * s))); g.closePath(); };
+  shape(1.0); g.fillStyle = INK; g.lineWidth = 16; g.strokeStyle = INK; g.stroke(); g.fill();
+  shape(0.93); g.fillStyle = "#9a6238"; g.fill();
+  shape(0.8); g.fillStyle = "#b0743f"; g.fill(); // the lid, a lighter board
+  g.strokeStyle = "rgba(70,36,22,0.55)"; g.lineWidth = 3; for (const y of [-14, 12]) { g.beginPath(); g.moveTo(-110, y); g.lineTo(120, y * 0.8); g.stroke(); } // grain
+  g.fillStyle = "#efe2c4"; g.fillRect(-60, -6, 70, 12); g.fillRect(-36, -30, 12, 60); // the cross
+  g.fillStyle = "#d4a640"; for (const x of [-70, 30, 100]) { g.fillRect(x, 46, 22, 9); g.fillRect(x, -55, 22, 9); } // handles
+  g.restore();
+};

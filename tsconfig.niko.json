@@ -1,0 +1,1 @@
+{"extends": "./tsconfig.json", "include": ["src/videos/niko/**/*.ts", "src/engine_bornlore/**/*.ts", "src/engine_bornlore/**/*.tsx"]}

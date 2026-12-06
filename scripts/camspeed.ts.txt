@@ -1,0 +1,17 @@
+// usage: copy to the scratchpad as camspeed.ts (fix the import path to the short), then
+//   npx esbuild camspeed.ts --bundle --platform=node --outfile=camspeed.cjs --loader:.json=json && node camspeed.cjs 0 200
+// prints the on-screen speed (px/f at 1080x1920) of the frame-centre subject per frame; keep glide peaks <= ~60 (motion blur above 22)
+import { camAt, shotAt } from "./src/videos/harald/story";
+// on-screen speed (px/f at 1080x1920) of the frame-centre subject, plus how far the frame edges move (rotation)
+const a0 = Number(process.argv[2] ?? 0), a1 = Number(process.argv[3] ?? 199), out: string[] = [];
+for (let f = a0; f < a1; f++) {
+  const id = shotAt(f).id; if (shotAt(f + 1).id !== id) { out.push("  cut"); continue; }
+  const a = camAt(id, f), b = camAt(id, f + 1);
+  const fw = [b.look[0] - b.pos[0], b.look[1] - b.pos[1], b.look[2] - b.pos[2]], L = Math.hypot(...fw), F = fw.map((v) => v / L), rl = Math.hypot(F[0], F[2]), R = [-F[2] / rl, 0, F[0] / rl];
+  const U = [R[1] * F[2] - R[2] * F[1], R[2] * F[0] - R[0] * F[2], R[0] * F[1] - R[1] * F[0]];
+  const v = [a.look[0] - b.pos[0], a.look[1] - b.pos[1], a.look[2] - b.pos[2]], z = v[0] * F[0] + v[1] * F[1] + v[2] * F[2];
+  const fpx = 960 / Math.tan((b.fov * Math.PI) / 360);
+  const dx = ((v[0] * R[0] + v[2] * R[2]) / z) * fpx, dy = ((v[0] * U[0] + v[1] * U[1] + v[2] * U[2]) / z) * fpx;
+  out.push(String(Math.round(Math.hypot(dx, dy))).padStart(5));
+}
+for (let i = 0; i < out.length; i += 10) console.log(String(a0 + i).padStart(4), out.slice(i, i + 10).join(""));

@@ -1,0 +1,51 @@
+// Heist — WORLD TOUR (2026-11-18, user: "build the world for the heist script and use real reference from the game").
+// CORE §1 order: world tour (one slow push per set) + cast sheet before any shot table. These cameras are MINE and only show
+// the sets; the film's shots come from the user's storyboard later. Places 3 km apart in one scene (PL); the tunnel + vault
+// (under) sit right under Power Street (street), so they share its origin. Metres, y up.
+import { FPS, V3 } from "../../engine/math";
+import { timeline, Key, ShotDef, Dof, glide } from "../../engine/camera";
+import type { Fg } from "../../engine/plug";
+export { FPS };
+export type { V3 };
+
+export const PL = { club: [-3000, 0, 0] as V3, street: [0, 0, 0] as V3, under: [0, 0, 0] as V3, yard: [3000, 0, 0] as V3 };
+export type Place = keyof typeof PL;
+export const GROUP: Record<Place, string> = { club: "hsClub", street: "hsStreet", under: "hsUnder", yard: "hsYard" };
+const HIDE: Record<Place, Place[]> = { club: ["street", "under", "yard"], street: ["club", "yard"], under: ["club", "yard"], yard: ["club", "street", "under"] };
+const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const lerp3 = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const tour = (p: Place, a: number, b: number, pos0: V3, pos1: V3, look0: V3, look1: V3, fov = 52): Key[] =>
+  [{ f: a, s: (f) => { const k = glide((f - a) / (b - a)); return { pos: add(PL[p], lerp3(pos0, pos1, k)), look: add(PL[p], lerp3(look0, look1, k)), fov }; } }];
+
+/** a point on the tunnel's centre line (s metres from the shaft, y above its floor), set coordinates (under.ts TUN) */
+const tun = (s: number, y: number): V3 => { const ax = -9, az = 20.8, dx = 9, dz = -70.8, L = Math.hypot(dx, dz); return [ax + (dx / L) * s, -7 + y, az + (dz / L) * s]; };
+type T = { p: Place; light: ShotDef["light"]; len: number; pos0: V3; pos1: V3; look0: V3; look1: V3; fov?: number; sunW?: V3; cops?: boolean; caveIn?: boolean; train?: number };
+const SUN = { street: [0.5, 0.75, 0.43] as V3, yard: [-0.5, 0.6, 0.62] as V3 };
+const TOUR: T[] = [
+  { p: "club", light: "interior", len: 150, pos0: [4.3, 2.55, 4.1], pos1: [3.7, 2.35, 3.2], look0: [-0.6, 1.2, -2.6], look1: [-0.5, 1.25, -2.9], fov: 58 },
+  { p: "club", light: "interior", len: 120, pos0: [1.2, 1.65, 0.9], pos1: [0.7, 1.6, 0.2], look0: [-0.3, 1.5, -3.45], look1: [-0.3, 1.55, -3.45], fov: 52 },
+  { p: "street", light: "day", len: 150, pos0: [12, 8, 44], pos1: [9, 9.5, 36], look0: [0, 12, -40], look1: [0, 14, -42], fov: 54, sunW: SUN.street },
+  { p: "street", light: "day", len: 130, pos0: [-4, 15, 33], pos1: [-5.5, 13, 30], look0: [-8.5, 0, 24], look1: [-9, 0, 24.5], fov: 54, sunW: SUN.street },
+  { p: "street", light: "night", len: 150, pos0: [18, 3.8, -3.5], pos1: [15, 3.5, -1.5], look0: [-1, 0.9, 13], look1: [-1, 0.9, 14], fov: 54, sunW: SUN.street, cops: true },
+  { p: "under", light: "interior", len: 140, pos0: tun(2.5, 1.45), pos1: tun(6.5, 1.4), look0: tun(20, 1.0), look1: tun(24, 1.0), fov: 56 },
+  { p: "under", light: "interior", len: 150, pos0: [0.7, -2.5, -42.6], pos1: [0.5, -2.6, -44.4], look0: [-0.4, -3.4, -55], look1: [-0.4, -3.4, -56], fov: 56 },
+  { p: "yard", light: "night", len: 150, pos0: [19, 4.4, -3.4], pos1: [16.5, 4.1, -3.3], look0: [-28, 2.2, -2.2], look1: [-29, 2.2, -2.4], fov: 54, sunW: [0.6, 0.5, 0.62], train: -52 },
+  { p: "yard", light: "golden", len: 150, pos0: [26, 30, 22], pos1: [22, 27, 17], look0: [-28, 0, -10], look1: [-29, 0, -11], fov: 54, sunW: SUN.yard, train: -34 },
+];
+export const SHOTS: ShotDef[] = [];
+export const CAMS: Record<number, Key[]> = {};
+/** per tour shot: which DYN states show (the cops at the lot gate, the caved-in shaft) */
+export const TOUR_STATE: Record<number, { cops?: boolean; caveIn?: boolean; train?: number; a?: number }> = {};
+{ let f = 0; TOUR.forEach((t, i) => { const id = i + 1; SHOTS.push({ id, a: f, b: f + t.len, light: t.light, place: "plain", hide: HIDE[t.p].map((q) => GROUP[q]), ...(t.sunW ? { sunW: t.sunW } : {}) });
+  CAMS[id] = tour(t.p, f, f + t.len, t.pos0, t.pos1, t.look0, t.look1, t.fov); TOUR_STATE[id] = { cops: t.cops, caveIn: t.caveIn, train: t.train, a: f }; f += t.len; }); }
+export const TOTAL = SHOTS[SHOTS.length - 1].b;
+export const placeOf = (id: number): Place => TOUR[id - 1].p;
+export const WHIP_CUTS: Record<number, [number, number]> = {};
+export const WHIPS: [number, number][] = [];
+export const KICKS: [number, number][] = [];
+export const YAW: Record<number, number> = {};
+export const FLY_WIN: Record<number, [number, number, number]> = {};
+export const DOF: Dof[] = SHOTS.map((s) => ({ id: s.id, f: s.a, cInf: 0 }));
+export const FOREGROUND: Fg[] = [];
+export const TL = timeline({ SHOTS, CAMS, WHIP_CUTS, WHIPS, KICKS, YAW, FLY_WIN, DOF, xfade: 8 });
+export const { shotOf, camAt } = TL;

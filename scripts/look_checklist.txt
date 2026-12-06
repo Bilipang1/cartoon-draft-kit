@@ -1,0 +1,13 @@
+LOOK CHECKLIST (the user's own notes; every frame on the sheets is held against it, shot by shot):
+1. The picture shows what the VO line says, on its word: the row's "on screen" thing is there, whole, big enough to read.
+2. The subject is not cropped, not under the VO / caption band, not behind a wall, prop or another character; no wall,
+   door or someone's back fills the frame; no empty frame.
+3. No card lies flat or is rolled over (a card never rolls to dive or fall); no black box or bare block where a real
+   thing is meant.
+4. Nobody stares at the lens unless the plan row says "to camera": they look at who or what the beat is about.
+5. Held and attached things stay attached (the toy on its rod, the prop in the hand); nothing flies off, floats or spawns.
+6. Camera: you can follow it frame to frame (no jump, no rush); no cut where the plan says one take; not the same
+   angle twice in a row; the opening is close enough to hook.
+7. Frame to frame: no flicker, pop, white-out, ground or shadow swapping (LOOK.txt, plus your own eyes on neighbours).
+8. Every effect the line names (fire, air, fallout, a blast) is visible and reads at tile size.
+9. What you could not see on a sheet is "not reviewed" in your report. "Gates PASS" is never a claim about the picture.

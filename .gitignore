@@ -1,0 +1,13 @@
+node_modules/
+out/
+dist/
+.videohub/
+# per-short media (voice, words, fonts): each short brings its own; only the engine's Kenney models are in git
+public/*
+!public/*/
+public/*/*
+!public/*/words.json
+!public/bridge/**
+# frames of other channels' videos: private study material, sent separately (cartoon-draft-kit-ref-sheets.zip)
+.claude/skills/cartoon-refined-production/references/ref2/sheets/
+src/videos/*_s[0-9][0-9]/

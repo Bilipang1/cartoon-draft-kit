@@ -1,0 +1,349 @@
+// "The Women of Weinsberg" (Weinsberg, December 1140): the user's script + shot notes on their VO
+// (public/weinsberg/voice.wav, 44.1 s; words.json from faster-whisper large-v3, hand-fixed). Plan: out/weinsberg/PLAN_v2.md.
+// One continuous camera move per take; 8 f dissolves only at the two time jumps (into the night, back to day), a whip
+// between the gate and the road. World (metres, y up): the castle courtyard is centred on the origin, the great hall's
+// facade faces +z at z = -21, the gatehouse is in the south wall at z = +21 and the road runs out along +z past the tree
+// and the little wood; the great hall INTERIOR is its own set at x = -200.
+export const FPS = 30;
+export const TOTAL = 1335; // the last word "castle." ends @1316; ~19 f tail
+export const D0 = 0; // ground height (kept for the shared engine files)
+export type V3 = [number, number, number];
+import type { LightName } from "./lights";
+
+export const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+export const smooth = (x: number) => { const u = clamp01(x); return u * u * (3 - 2 * u); };
+export const easeOut = (u: number) => 1 - (1 - clamp01(u)) ** 4;
+export const lerp = (a: number, b: number, k: number) => a + (b - a) * clamp01(k);
+
+// ---------------- the castle ----------------
+/** courtyard floor top (packed earth slab), the hall interior's floor top: cards stand ON these */
+export const FLOOR_C = 0.05, FLOOR_H = 0.06;
+export const HALL: V3 = [-200, 0, 0];
+/** hall interior: the dais top (two steps) and the king on it, facing +z down the hall at his kneeling townsmen */
+export const DAIS_Y = 1.0, KING_DAIS: V3 = [-200, DAIS_Y, -11.4]; // on the marble dais (four steps), the throne behind him
+/** the three begging men the flight lands on (row 4 of the kneelers, left of the aisle) */
+export const BEGGARS: V3[] = [[-202.6, FLOOR_H, 2.4], [-201.4, FLOOR_H, 2.1], [-202.0, FLOOR_H, 3.6]];
+/** courtyard: the curtain wall square (inner faces), the gate passage (inner mouth at GATE_Z), the hall facade */
+export const WALL_IN = 22, GATE_Z = 21, GATE_W = 2.4, HALL_Z = -21;
+/** the grindstones (wheel centres): the soldiers sharpen on the +x side, facing -x (the lens sits by the west houses) */
+export const GRIND: V3[] = [[-4.8, 0.75, -3.2], [-4.8, 0.75, 0.6], [-4.8, 0.75, 4.4]]; // close to the women's path (x ~0.6)
+/** the women's path: from the hall door down the courtyard (x ~ +1) out through the gate and down the road */
+export const pathX = (z: number) => (z < 26 ? 0.6 : 0.6 + 1.6 * Math.sin((z - 26) / 14));
+/** the hill (Weibertreu stands on a vineyard hilltop): flat on the castle plateau, falling away outside it on every side
+ *  (the road drops ~2 m by the tree); cards and props outside stand on gY */
+export const PLATEAU = 29.6;
+export const gY = (x: number, z: number) => { const d = Math.max(0, Math.max(Math.abs(x), Math.abs(z)) - PLATEAU); return -0.13 * (d * d) / (d + 5); };
+/** the gate guards (inner mouth) and where the king waits in the arch's shade */
+export const GUARD_YOU: V3 = [2.9, FLOOR_C, 19.2], GUARD_2: V3 = [-2.9, FLOOR_C, 19.2], KING_GATE: V3 = [-1.5, FLOOR_C, 22.4];
+/** the tree by the road, the sack behind it, and the tree in the little wood the guard peeks from */
+// v2 layout: the tree stands on the WEST verge close below the gate, the little wood behind it; the lens works the east verge
+export const TREE: V3 = [-2.0, 0, 48.5], SACK_T: V3 = [-2.7, 0, 47.0], PEEK_TREE: V3 = [-7.8, 0, 52.5];
+/** the village of Weinsberg in the valley below the castle (south-west): its street runs straight up at the castle, so
+ *  the ending looks down the street with the castle on its hill behind the wives */
+export const VILLAGE: V3 = [-118, 0, 172];
+export const VDIR: [number, number] = [118 / Math.hypot(118, 172), -172 / Math.hypot(118, 172)], VPERP: [number, number] = [-VDIR[1], VDIR[0]];
+/** a point on the village street: t metres up toward the castle, s metres across */
+export const vAt = (t: number, s = 0): V3 => { const x = VILLAGE[0] + VDIR[0] * t + VPERP[0] * s, z = VILLAGE[2] + VDIR[1] * t + VPERP[1] * s; return [x, gY(x, z), z]; };
+/** night: the king below the hall steps, the wives before him, their husbands behind them */
+export const KING_NIGHT: V3 = [0, FLOOR_C, -12.5];
+/** I: the king and his brother by the women's path, halfway to the gate */
+export const PAIR: V3 = [-3.5, FLOOR_C, 9.0];
+
+// ---------------- shots ----------------
+export type Light = LightName;
+export type Place = "hall" | "court" | "road" | "village";
+export type ShotDef = { id: number; a: number; b: number; light: Light; place: Place; sunAz?: number; sunEl?: number };
+const SH = (id: number, a: number, b: number, light: Light, place: Place, sun?: [number, number]): ShotDef =>
+  ({ id, a, b, light, place, ...(sun ? { sunAz: sun[0], sunEl: sun[1] } : {}) });
+// plan v2 takes (id = plan row): 1 = A (hall), 2 = B (courtyard -> gate), 3 = C (the guard + the king), 4 = D-F (the road,
+// the tree, the poke), 5 = G-H (night), 6 = I-J (day: the brother, the king, the women carrying their husbands)
+export const SHOTS: ShotDef[] = [
+  SH(1, 0, 87, "interior", "hall", [-60, 50]),
+  SH(2, 87, 319, "day", "court", [140, 40]), SH(3, 319, 465, "day", "court", [140, 40]),
+  SH(4, 465, 900, "day", "road", [150, 38]),
+  SH(5, 900, 1108, "night", "court"),
+  SH(6, 1108, 1250, "day", "court", [150, 48]),
+  // J (user: "the last scene was supposed to be women at their village, front facing, holding their husbands")
+  SH(7, 1250, TOTAL, "day", "village", [160, 34]),
+];
+/** whip pans (cut at the blur peak) inside one place: next shot id -> [previous id, frame] */
+export const WHIP_CUTS: Record<number, [number, number]> = { 3: [2, 319], 4: [3, 465] };
+export const XFADE: Record<number, number> = Object.fromEntries(SHOTS.slice(1).filter((s) => !WHIP_CUTS[s.id]).map((s) => [s.id, 8]));
+const WHIPS: [number, number][] = [[44, 55], [246, 50], [1036, 50], [319, 55], [465, 60]];
+/** r1 whips inside one take (shot id, cut frame): the hall turn from the king to the crowd, the courtyard swing up to the gate
+ *  (playback showed an empty staircase / an empty carpet mid-glide) */
+const INNER_WHIPS: [number, number][] = [[1, 44], [2, 246], [5, 1036]];
+export const whipBlur = (f: number) => WHIPS.reduce((m, [c, a]) => { const n = f - c; return n < -5 || n > 5 ? m : Math.max(m, a * Math.exp(-((n + 0.5) ** 2) / 6)); }, 0);
+const whipYaw = (id: number, f: number) => {
+  for (const [sid, W] of INNER_WHIPS) if (id === sid) {
+    if (f > W - 6 && f < W) return 0.9 * ((f - (W - 6)) / 6) ** 3;
+    if (f >= W && f < W + 7) return -0.8 * (1 - (f - W) / 7) ** 3;
+  }
+  for (const [nx, [pv, W]] of Object.entries(WHIP_CUTS)) {
+    if (id === pv && f > W - 6 && f < W + 4) return 0.9 * ((Math.min(f, W) - (W - 6)) / 6) ** 3;
+    if (id === Number(nx) && f < W + 7) return -0.8 * (1 - Math.max(0, f - W) / 7) ** 3;
+  }
+  return 0;
+};
+export const FLASH_AT = -1000; // the reference has no full-screen white flash
+export const shotOf = (id: number) => SHOTS.find((s) => s.id === id) ?? SHOTS[0];
+export const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? SHOTS[SHOTS.length - 1];
+/** layers to draw at frame f: base shot, plus the next shot fading in during a dissolve */
+export const layersAt = (f: number): { id: number; alpha: number }[] => {
+  for (let k = 1; k < SHOTS.length; k++) {
+    const s = SHOTS[k], x = XFADE[s.id];
+    if (x && f >= s.a - x / 2 && f < s.a + x / 2) return [{ id: SHOTS[k - 1].id, alpha: 1 }, { id: s.id, alpha: (f - (s.a - x / 2) + 0.5) / x }];
+  }
+  return [{ id: shotAt(f).id, alpha: 1 }];
+};
+
+// ---------------- story motion (shared by the cameras and cast.ts) ----------------
+/** a woman's z on the walk out at frame f: she starts at z0 and strolls toward the gate / down the road at 1.0 m/s */
+export const walkZ = (z0: number, f: number, f0 = 0) => z0 + (Math.max(0, f - f0) / FPS) * 1.0;
+/** D-F: the wiggling-sack woman reaches the tree (@~651 "drops"), swings the sack behind it, sits (@698 "sits") */
+export const WIG_Z0 = 25.1;
+export const wigZ = (f: number) => Math.min(WIG_Z0 + f / FPS, TREE[2] - 1.7); // reaches the tree @651 "drops"
+/** the guard's sneak from the peek tree to the sack (F2), metres along the way at frame f */
+/** r1 (playback: she vanished at the drop and reappeared seated 3 m away): from f585 she leaves the road for the tree,
+ *  swings the sack down behind it @651-660, then steps to the log and sits @696 ("sits" @698) */
+export const WIG_SEAT: V3 = [TREE[0] + 1.1, 0, TREE[2] - 1.1], WIG_DROP: V3 = [-1.9, 0, 46.8];
+export const wigPos = (f: number): V3 => {
+  const z = wigZ(f), x0 = pathX(z) - 0.25;
+  if (f < 585) return [x0, 0, z];
+  if (f < 651) return [lerp(x0, WIG_DROP[0], smooth((f - 585) / 66)), 0, z];
+  const u = smooth((f - 662) / 32);
+  return [lerp(WIG_DROP[0], WIG_SEAT[0], u), 0, lerp(WIG_DROP[2], WIG_SEAT[2], u)];
+};
+export const sneakU = (f: number) => smooth((f - 770) / 22);
+export const POKE = 778, POP = 840, HUH = 882; // "poke" @778, the husband bursts out on "Watch" @840, the HUUHHH @882
+export const SMACK = 424; // C2: the king's hand lands on the helmet just before "touch" @425
+
+// ---------------- camera ----------------
+export type Cam = { pos: V3; look: V3; fov: number; roll: number };
+type Shot = Partial<Cam> & { pos: V3; look: V3 };
+type Key = { f: number; dur?: number; cut?: boolean; s: (f: number) => Shot };
+/** reference camera ease: symmetric smootherstep */
+export const glide = (u: number) => { const x = clamp01(u); return x * x * x * (x * (6 * x - 15) + 10); };
+const dist = (p: V3, q: V3) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+const tanH = (fov: number) => Math.tan((fov * Math.PI) / 360);
+/** perceived-uniform blend: image scale ~ 1/distance, so log(distance to the destination's look point) moves with k */
+const mix = (a: Cam, b: Cam, k: number): Cam => {
+  const dA = dist(a.pos, b.look), dB = dist(b.pos, b.look);
+  const s = Math.abs(dA - dB) < 1e-6 ? k : (dA - dA ** (1 - k) * dB ** k) / (dA - dB);
+  return {
+    pos: a.pos.map((v, i) => v + (b.pos[i] - v) * s) as V3, look: a.look.map((v, i) => v + (b.look[i] - v) * s) as V3,
+    fov: (360 / Math.PI) * Math.atan(tanH(a.fov) ** (1 - k) * tanH(b.fov) ** k), roll: a.roll + (b.roll - a.roll) * k,
+  };
+};
+const full = (c: Shot): Cam => ({ fov: 40, roll: 0, ...c });
+const run = (keys: Key[], f: number) => {
+  let cur = full(keys[0].s(f));
+  for (let i = 1; i < keys.length; i++) {
+    const k = keys[i];
+    if (f < k.f) break;
+    cur = k.cut ? full(k.s(f)) : mix(cur, full(k.s(f)), glide((f - k.f) / (k.dur ?? 23)));
+  }
+  return cur;
+};
+const T = (f: number) => f / FPS;
+/** push-in factor since f0: the subject grows ~rate per frame; `punch` raises it (8 f soft edges) for the first n frames */
+const pushK = (f: number, f0: number, rate: number, punch = 0, n = 30) => {
+  const x = Math.max(0, f - f0);
+  let s = rate * x;
+  if (punch > rate) for (let i = 0; i < Math.min(x, n); i++) s += (punch - rate) * Math.max(0, Math.min(1, (i + 0.5) / 8, (n - i - 0.5) / 8));
+  return Math.exp(-s);
+};
+const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>
+  ({ pos: [look[0] + (pos[0] - look[0]) * k, look[1] + (pos[1] - look[1]) * k, look[2] + (pos[2] - look[2]) * k], look, ...rest });
+/** a held framing that creeps in: pos -> look, fov, push rate from f0 (optional punch) */
+const hold = (pos: V3, look: V3, fov: number, f0: number, rate = 0.0025, roll = 0, punch = 0) => (f: number): Shot =>
+  dolly(pos, look, pushK(f, f0, rate, punch), { fov, roll });
+const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+
+// ---------------- r9 framing solver ----------------
+// User 2026-11-04: "there is always an issue with the framing: too zoomed in, or left, or right, or down". Every shot is
+// now placed by numbers instead of hand-typed lens positions: the focal point P sits at screen (sx, sy) in ndc (+ = right
+// / up), a subject H metres tall fills k of the frame height (skill: heroes ~35-55 %), seen from orbit azimuth az (deg,
+// 0 = from +z, 90 = from +x) and elevation el (deg, + = from above). world.ts frames by lens shift with the look point
+// FRAME_UP (0.16 ndc) above the centre; the look point is offset so P lands where asked.
+type Orb = { P: V3; az: number; el: number; fov: number; r?: number; H?: number; k?: number; sx?: number; sy?: number; roll?: number };
+const FRAME_NDC = 0.16;
+const orbit = (o: Orb): Shot => {
+  const tv = Math.tan((o.fov * Math.PI) / 360), th = (tv * 9) / 16;
+  const r = o.r ?? (o.H ?? 1.7) / (2 * (o.k ?? 0.45) * tv);
+  const a = (o.az * Math.PI) / 180, e = (o.el * Math.PI) / 180;
+  const d: V3 = [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)];
+  const hl = Math.hypot(d[0], d[2]) || 1, R: V3 = [d[2] / hl, 0, -d[0] / hl]; // screen right, seen from the lens
+  const sx = o.sx ?? 0, sy = o.sy ?? 0;
+  return { pos: [o.P[0] + d[0] * r, o.P[1] + d[1] * r, o.P[2] + d[2] * r],
+    look: [o.P[0] - R[0] * sx * r * th, o.P[1] - (sy - FRAME_NDC) * r * tv, o.P[2] - R[2] * sx * r * th], fov: o.fov, roll: o.roll ?? 0 };
+};
+/** skill: eased moves that never stop dead (about 60 % eased, 40 % linear) */
+const ez = (u: number) => { const x = clamp01(u); return 0.6 * glide(x) + 0.4 * x; };
+/** one shot = framing A easing to framing B over [g0, g1] (its one motivated move) plus a slow push-in from p0; `follow`
+ *  makes P track a moving subject, the look trailing it by 3 f */
+const move = (A: Orb, B: Partial<Orb>, g0: number, g1: number, push = 0.0015, p0 = g0, follow?: (f: number) => V3) => (f: number): Shot => {
+  const u = ez((f - g0) / Math.max(1, g1 - g0)), L = (x: number, y: number | undefined) => (y === undefined ? x : x + (y - x) * u);
+  const P0 = follow ? follow(f - 3) : A.P, P: V3 = B.P && !follow ? [L(A.P[0], B.P[0]), L(A.P[1], B.P[1]), L(A.P[2], B.P[2])] : P0;
+  const o: Orb = { P, az: L(A.az, B.az), el: L(A.el, B.el), fov: L(A.fov, B.fov), sx: L(A.sx ?? 0, B.sx), sy: L(A.sy ?? 0, B.sy), roll: L(A.roll ?? 0, B.roll) };
+  const grow = Math.exp(push * Math.max(0, f - p0));
+  if (A.r !== undefined) o.r = L(A.r, B.r) / grow; else { o.H = A.H; o.k = L(A.k ?? 0.45, B.k) * grow; }
+  return orbit(o);
+};
+type Pl = { pos: V3; look: V3; fov: number; roll?: number };
+/** an explicit lens path (ground-level and gate shots): A eases to B over [g0, g1], plus a slow push from p0 */
+const line = (A: Pl, B: Partial<Pl>, g0: number, g1: number, push = 0.0012, p0 = g0) => (f: number): Shot => {
+  const u = ez((f - g0) / Math.max(1, g1 - g0)), M = (x: V3, y?: V3): V3 => (y ? [x[0] + (y[0] - x[0]) * u, x[1] + (y[1] - x[1]) * u, x[2] + (y[2] - x[2]) * u] : x);
+  return dolly(M(A.pos, B.pos), M(A.look, B.look), pushK(f, p0, push), { fov: A.fov + ((B.fov ?? A.fov) - A.fov) * u, roll: A.roll ?? 0 });
+};
+
+/** r13 the reference's flight to a far place (ref 13 railroad f262-300: up out of the canyon, the far town level on the
+ *  horizon, a rush with streaks, a hard brake into the new framing). ONE move A -> B over [f0, f1]: the look settles on
+ *  the destination by `lookBy` of the move, the lens path bends through C, the image of B's look point grows at a
+ *  log-uniform rate (perceived-uniform approach) on a smootherstep with a late peak; zoomAt adds the streaks. */
+const fly = (A: Shot, B: Shot, C: V3, f0: number, f1: number, lookBy = 0.4) => (f: number): Shot => {
+  const x = clamp01((f - f0) / (f1 - f0)), u = glide(x ** 1.2);
+  const dA = dist(A.pos, B.look), dB = dist(B.pos, B.look);
+  const s = Math.abs(dA - dB) < 1e-6 ? u : (dA - dA ** (1 - u) * dB ** u) / (dA - dB);
+  const q = (i: number) => (1 - s) ** 2 * A.pos[i] + 2 * (1 - s) * s * C[i] + s * s * B.pos[i];
+  return { pos: [q(0), q(1), q(2)], look: L3(A.look, B.look, smooth(x / lookBy)), roll: lerp(A.roll ?? 0, B.roll ?? 0, u),
+    fov: (360 / Math.PI) * Math.atan(tanH(A.fov ?? 40) ** (1 - u) * tanH(B.fov ?? 40) ** u) };
+};
+
+
+/** turn a framing's look about its lens (the whip swing) */
+const yawLook = (c: Shot, a: number): Shot => {
+  if (!a) return c;
+  const vx = c.look[0] - c.pos[0], vz = c.look[2] - c.pos[2];
+  return { ...c, look: [c.pos[0] + vx * Math.cos(a) - vz * Math.sin(a), c.look[1], c.pos[2] + vx * Math.sin(a) + vz * Math.cos(a)] };
+};
+
+const L3 = (a: V3, b: V3, k: number): V3 => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+const blendS = (a: Shot, b: Shot, k: number): Shot => ({ pos: L3(a.pos, b.pos, k), look: L3(a.look, b.look, k), fov: lerp(a.fov ?? 40, b.fov ?? 40, k), roll: lerp(a.roll ?? 0, b.roll ?? 0, k) });
+
+// ---------------- the cameras (plan v2) ----------------
+const K = KING_DAIS;
+/** A1: waist-up on the king from his 3/4 front, the kneeling hall behind the lens' shoulder */
+/** A1 (the user's reference image): dead centre down the carpet, the throne, banners and lancets framed in one-point
+ *  perspective, the king on the dais; it glides in to him as the blade comes down on "kill" */
+const A1 = line({ pos: [K[0], 1.5, 6.5], look: [K[0], 7.2, -15], fov: 64 }, { pos: [K[0] + 0.3, 2.1, -5.4], look: [K[0], 2.6, -11.4], fov: 46 }, 2, 42, 0.0012);
+/** A2 landing: low beside the three begging men, looking back up the hall toward the dais */
+const A_LAND: Shot = { pos: [-199.4, 2.7, -2.4], look: [-202.0, 0.6, 2.9], fov: 48 }; // over the carpet (the nave is narrow now) // the -x side of the aisle: the carpet stays behind the beggars // higher: the carpet no longer fills the bottom
+/** r1: the flight starts in front of the king, looking down the blade line at the kneeling hall (a whip from A1 @44) */
+const A_OVER: Shot = { pos: [K[0] + 1.3, 3.3, -9.8], look: [-202.0, 0.8, 2.9], fov: 50 };
+const CAMS: Record<number, Key[]> = {
+  // "A king swore to kill every man in a castle," the blade swings down at the crowd on "kill" @21; "yet nobody died" the
+  // lens takes off along the blade line, rises over the kneeling rows and brakes low beside three men begging
+  1: [{ f: 0, s: A1 },
+    { f: 44, cut: true, s: fly(A_OVER, A_LAND, [-200.0, 4.2, -6.4], 44, 74, 0.3) },
+    { f: 74, cut: true, s: (f) => dolly(A_LAND.pos, A_LAND.look, pushK(f, 74, 0.0022), { fov: 48 }) }],
+  // B1 ground level past the first grindstone (sparks at the lens), trucking along the three wheels and rising; B2 the rise
+  // becomes an arc that brings the line of women into frame behind the soldiers; B3 crane up over the line to the gate
+  2: [{ f: 83, s: line({ pos: [-9.6, 0.6, -5.8], look: [-4.7, 1.0, -2.5], fov: 48 }, { pos: [-9.8, 1.9, 2.2], look: [-3.6, 1.2, 4.2] }, 87, 164, 0.001) },
+    { f: 160, dur: 34, s: line({ pos: [-9.2, 1.9, 8.4], look: [-1.2, 1.3, 3.4], fov: 48 }, { pos: [-9.4, 2.1, 9.6] }, 164, 236, 0) },
+    { f: 246, cut: true, s: line({ pos: [-6.0, 9.5, 6.0], look: [0.5, 1.6, 20.5], fov: 50 }, { pos: [1.2, 3.4, 9.8], look: [0.2, 2.2, 21.5], fov: 56 }, 262, 312, 0.0012) }],
+  // C1 push to "you" (the right guard), knee-up 3/4; C2 an arc to the two-shot as the king steps in and smacks his helmet
+  // r1: from his +x side (the women's path runs behind him, screen right), so the sack he eyes is in the picture
+  3: [{ f: 315, s: move({ P: [GUARD_YOU[0], 1.3, GUARD_YOU[2]], az: 150, el: 3, H: 1.75, k: 0.4, fov: 44, sx: -0.2, sy: -0.03 }, { k: 0.47, az: 156 }, 319, 395, 0.0015) },
+    { f: 395, dur: 22, s: move({ P: [2.3, 1.3, 19.45], az: 158, el: 4, r: 5.4, fov: 44 }, { az: 164 }, 400, 465, 0.001) }],
+  // D one move down the line outside the gate (focus pulls onto each sack), E following the wiggling sack to the tree,
+  // F1 round through the trees to the guard peeking, F2 a small push as he tiptoes up and pokes, F3 the husband pops out
+  // v2: the lens starts far down the road ahead of the line (the castle behind them) and travels back up the east verge
+  // past the lumpy sack (front of the line), the long one, and the wiggling one, which heads for the tree on the west verge
+  4: [{ f: 461, s: line({ pos: [4.7, 2.8, 86], look: [1.4, 1.3, 70], fov: 46 }, { pos: [4.6, 2.3, 57.5], look: [pathX(44.5), 1.25, 43.0] }, 468, 600, 0) },
+    { f: 596, dur: 30, s: (f) => { const z = wigZ(f), w = wigPos(Math.min(f, 662)); return { pos: [4.7, 1.8, z + 4.6], look: [lerp(w[0], TREE[0] + 0.6, smooth((f - 655) / 40)), 1.1, w[2] - 0.2], fov: 44 }; } },
+    { f: 690, dur: 30, s: (f) => dolly([2.9, 1.6, 52.6], [TREE[0] + 0.3, 1.2, TREE[2] - 0.6], pushK(f, 690, 0.0015), { fov: 48 }) },
+    { f: 733, dur: 26, s: line({ pos: [-5.4, 1.3, 56.9], look: [-8.9, 1.2, 51.9], fov: 44 }, { pos: [-5.7, 1.3, 57.2] }, 737, 776, 0.001) },
+    { f: 770, dur: 24, s: hold([-6.4, 1.6, 52.4], [-3.35, 1.05, 47.3], 46, 778, 0.0018, 0, 0.006) }],
+  // G night: a slow low arc round the king flirting with the wives (moon, lantern pools); H the arc becomes a lateral truck
+  // along three couples: the rope, the shove into the sack, the drawstring yanked shut
+  5: [{ f: 896, s: move({ P: [KING_NIGHT[0] - 0.4, 1.4, KING_NIGHT[2] + 1.7], az: 128, el: 5, r: 11.2, fov: 46, sy: -0.05 }, { az: 102, r: 10.6 }, 900, 1036, 0) },
+    { f: 1036, cut: true, s: line({ pos: [1.4, 1.5, 6.6], look: [2.6, 1.05, 1.3], fov: 44 }, { pos: [7.4, 1.5, 6.6], look: [8.4, 1.05, 1.3] }, 1040, 1108, 0) }],
+  // I1 the brother storms up by the gate, the lens moving round the pair; I2 an arc to the king laughing and saying his
+  // line; J crane up and back over the gatehouse: the women stream out below, carrying their husbands like babies
+  6: [{ f: 1104, s: move({ P: [PAIR[0] + 1.0, 1.35, PAIR[2] + 0.3], az: -14, el: 4, r: 9.6, fov: 42 }, { az: -4 }, 1108, 1154, 0.001) },
+    { f: 1154, dur: 26, s: move({ P: [PAIR[0] + 0.4, 1.45, PAIR[2]], az: -58, el: 3, r: 5.2, fov: 42, sx: 0.08 }, { az: -66 }, 1160, 1250, 0.0015) }],
+  // J: low and front-on down the village street: the wives stand facing the lens cradling their husbands like babies,
+  // a V of them reaching back up the street to the castle on its hill; a slow push in, then a gentle rise
+  7: [{ f: 1246, s: (f) => { const u = smooth((f - 1250) / 85), P = vAt(-15.5 + 1.6 * u), L = vAt(4); return { pos: [P[0], P[1] + 1.45 + 0.5 * u, P[2]], look: [L[0], L[1] + 2.6, L[2]], fov: 42 }; } }],
+};
+const KICKS: [number, number][] = [[(SMACK + 1) / FPS, 0.9], [(POP + 1) / FPS, 1.1], [(HUH + 1) / FPS, 0.5]];
+const FLY_WIN: Record<number, [number, number, number]> = { 1: [44, 74, 1.6] };
+
+export const kickAt = (t: number) => {
+  let a = 0;
+  for (const [t0, g] of KICKS) {
+    const n = Math.floor((t - t0) * FPS + 1e-6);
+    if (n >= 0 && n < 7) a += g * (n % 2 ? -1 : 1) * (1 - n / 7) ** 1.5;
+  }
+  return a;
+};
+/** extra yaw (deg) about the look point, pushing the lens further off the army's z axis: the billboards always face the
+ *  lens, so ranks only read 3/4 when the lens sits well off their axis (verifier 2). Takes share one value. */
+const YAW: Record<number, number> = {}; // r9: the framing solver sets every angle
+const offAxis = (c: Cam, deg = 0): Cam => {
+  if (!deg) return c;
+  const vx = c.pos[0] - c.look[0], vz = c.pos[2] - c.look[2], th = (-Math.sign(vx * vz) * deg * Math.PI) / 180;
+  return { ...c, pos: [c.look[0] + vx * Math.cos(th) - vz * Math.sin(th), c.pos[1], c.look[2] + vx * Math.sin(th) + vz * Math.cos(th)] };
+};
+/** the road take is laid out on flat numbers: lift its lens and look point onto the hill (gY) */
+const onHill = (id: number, c: Cam): Cam => (shotOf(id).place !== "road" ? c : { ...c, pos: [c.pos[0], c.pos[1] + gY(c.pos[0], c.pos[2]), c.pos[2]], look: [c.look[0], c.look[1] + gY(c.look[0], c.look[2]), c.look[2]] });
+export const camAt = (id: number, f: number): Cam => {
+  const w = whipYaw(id, f), c0 = onHill(id, offAxis(run(CAMS[id], f), YAW[id])), c = w ? (yawLook(c0, w) as Cam) : c0, a = kickAt(T(f));
+  if (!a) return c;
+  const d: V3 = [c.look[0] - c.pos[0], c.look[1] - c.pos[1], c.look[2] - c.pos[2]];
+  const L = Math.hypot(...d), h = Math.hypot(d[0], d[2]) || 1;
+  const m = (3 / 640) * Math.tan((c.fov * Math.PI) / 360) * L * a;
+  return { ...c, look: [c.look[0] - (d[2] / h) * m, c.look[1] + 0.6 * m, c.look[2] + (d[0] / h) * m], roll: c.roll + a * 0.004 };
+};
+/** r13 forward-flight streak strength for lensblur ZoomBlurEffect: the image of the look point grows by `rate` per frame;
+ *  only inside the fly() windows (cranes and pushes stay clean) (ref 13: ~10 f of heavy blur at the peak) */
+export const zoomAt = (id: number, f: number) => {
+  const w = FLY_WIN[id];
+  if (!w || f < w[0] || f > w[1]) return 0;
+  const a = camAt(id, f), b = camAt(id, f + 1);
+  const d: V3 = [a.look[0] - a.pos[0], a.look[1] - a.pos[1], a.look[2] - a.pos[2]], L = Math.hypot(...d) || 1;
+  const v = ((b.pos[0] - a.pos[0]) * d[0] + (b.pos[1] - a.pos[1]) * d[1] + (b.pos[2] - a.pos[2]) * d[2]) / L;
+  return Math.min(0.1, Math.max(0, v / L - 0.008) * w[2]); // approaching only: pull-backs never streak
+};
+/** frame at which the current key's move has finished (for picking billboard views per key, not per frame) */
+export const keyEnd = (id: number, f: number) => {
+  let e = 0;
+  for (const k of CAMS[id]) if (f >= k.f) e = k.f + (k.cut ? 0 : k.dur ?? 23);
+  return Math.max(f, e);
+};
+
+
+// ---------------- lens: depth of field + foreground framing ----------------
+/** cInf = blur-disc radius in px at 1080x1920 for things at infinity; 0 = all sharp. focus defaults to the look point. */
+export type Dof = { id: number; f: number; dur?: number; cInf: number; focus?: (f: number) => V3 };
+export const DOF: Dof[] = [
+  { id: 1, f: 0, cInf: 4, focus: () => [K[0], K[1] + 1.5, K[2]] }, { id: 1, f: 24, dur: 16, cInf: 9, focus: () => [K[0], K[1] + 1.5, K[2]] }, { id: 1, f: 46, dur: 10, cInf: 0 }, { id: 1, f: 70, dur: 8, cInf: 9, focus: () => [-202.0, 0.8, 2.5] },
+  { id: 2, f: 83, cInf: 8, focus: () => [GRIND[0][0] + 0.15, 1.1, GRIND[0][2] + 0.8] }, { id: 2, f: 120, dur: 40, cInf: 6, focus: () => [GRIND[2][0] + 0.15, 1.1, GRIND[2][2] + 0.8] },
+  { id: 2, f: 170, dur: 30, cInf: 4, focus: () => [-1.8, 1.2, 4.6] }, { id: 2, f: 240, dur: 20, cInf: 0 },
+  { id: 3, f: 315, cInf: 7, focus: () => [GUARD_YOU[0], 1.45, GUARD_YOU[2]] }, { id: 3, f: 395, dur: 20, cInf: 7, focus: () => [1.6, 1.45, 19.6] },
+  { id: 4, f: 461, cInf: 4, focus: () => [pathX(66), 1.3, 66] }, { id: 4, f: 530, dur: 14, cInf: 4, focus: () => [pathX(56.5), 1.3, 56.5] },
+  { id: 4, f: 560, dur: 16, cInf: 6, focus: (f) => [pathX(wigZ(f)), 1.3, wigZ(f)] }, { id: 4, f: 690, dur: 20, cInf: 7, focus: () => [TREE[0] + 0.8, 1.0, TREE[2] - 1.0] },
+  { id: 4, f: 740, dur: 24, cInf: 8, focus: () => [PEEK_TREE[0] - 0.7, 1.4, PEEK_TREE[2] - 0.6] }, { id: 4, f: 776, dur: 16, cInf: 9, focus: () => [SACK_T[0] - 0.6, 1.0, SACK_T[2] + 0.4] },
+  { id: 5, f: 896, cInf: 8, focus: () => [KING_NIGHT[0], 1.5, KING_NIGHT[2]] }, { id: 5, f: 1034, dur: 24, cInf: 5, focus: (f) => [lerp(2.6, 8.4, (f - 1040) / 68), 1.1, 1.5] },
+  { id: 6, f: 1104, cInf: 7, focus: () => [PAIR[0] + 1.1, 1.5, PAIR[2] + 0.3] }, { id: 6, f: 1154, dur: 20, cInf: 10, focus: () => [PAIR[0], 1.6, PAIR[2]] }, { id: 7, f: 1246, cInf: 6, focus: () => vAt(-9.4) },
+];
+
+export const dofAt = (f: number, id = shotAt(f).id) => {
+  const L = DOF.filter((d) => d.id === id);
+  let i = 0; while (i + 1 < L.length && f >= L[i + 1].f) i++;
+  const d = L[i], p = L[Math.max(0, i - 1)];
+  const k = d.dur ? glide((f - d.f) / d.dur) : 1;
+  return { cInf: p.cInf + (d.cInf - p.cInf) * k, focus: d.focus };
+};
+export const focusAt = (id: number, f: number): V3 => {
+  const d = dofAt(f, id);
+  if (!d.focus) return camAt(id, f).look;
+  const p = d.focus(f);
+  return shotOf(id).place === "road" ? [p[0], p[1] + gY(p[0], p[2]), p[2]] : p;
+};
+
+
+/** near framing objects: visible while a <= f < b; kit = a GLB name accepted by build.ts kitClone() */
+export type Fg = { a: number; b: number; kit: string; pos: V3; s?: number; yaw?: number };
+export const FOREGROUND: Fg[] = [];

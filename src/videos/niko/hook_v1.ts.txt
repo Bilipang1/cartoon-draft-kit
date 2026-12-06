@@ -1,0 +1,182 @@
+// Niko HOOK TEST (2026-11-20, user: "super cinematic like a movie ... build me a test scene for the hook, preview, no VO").
+// Long form: 16:9 (1920x1080, plug.frame). ALL shots below are MINE (the user asked me to plan them), for the user's verdict.
+// Hook lines (no VO yet, paced at ~3 words/s):
+//   S1 bank street  "you'd rob a bank with an Irish crime family"   Niko + Packie run from the Bank of Liberty, low dolly back + crane up
+//   S2 subway       "and escape through the subway"                  running down the platform, lens backing away, train lights
+//   S3 swap road    "kidnap a mafia boss's daughter ... diamonds ... thrown into a passing dump truck"
+//                   Niko + Gracie on the overpass at dusk, a shot sparks the railing, the bag drops, the lens follows it into the truck
+//   S4 wedding      "on your cousin's wedding day, the person you love most gets shot right in front of you"
+//                   slow telephoto push down the aisle on Niko smiling; the shot; his face breaks, he reaches out (victim unseen)
+// Page: live/niko_hook.html (bundle: see the page). Sets = niko/sets (each built at its own far-off world offset).
+import * as THREE from "three";
+import { mountLive } from "../../engine_bornlore/live";
+import type { StoryPlug } from "../../engine_bornlore/plug";
+import { timeline, ShotDef, Key, Shot, knotPath, glide } from "../../engine_bornlore/camera";
+import { makeMouth } from "../../engine_bornlore/mouth";
+import { LIGHTS, LOOK } from "../../engine_bornlore/lights";
+import type { GradeParams } from "../../engine_bornlore/grade";
+import { beginStage, put, Stage, CamInfo, gait, toCard, glowDraw, puff, take, turnTo } from "../../engine_bornlore/act";
+import { A } from "../../engine_bornlore/arms";
+import { FPS, V3, smooth, lerp, clamp01 } from "../../engine_bornlore/math";
+import type { Outfit } from "../../engine_bornlore/toon";
+import { NIKO, CAST } from "./cast";
+import { BANK, SUBWAY } from "./sets/g_city";
+import { SWAP, WEDDING } from "./sets/h_end";
+import { loadNikoTex } from "./sets/nkit";
+import type { SetDef } from "./sets/types";
+
+// ---------------- places: each set at its own offset (far apart, hidden outside its shots) ----------------
+const PL = { bank: { d: BANK, o: [0, 0, 0] }, subway: { d: SUBWAY, o: [3000, 0, 0] }, swap: { d: SWAP, o: [6000, 0, 0] }, wedding: { d: WEDDING, o: [9000, 0, 0] } } as const;
+type PK = keyof typeof PL;
+const W = (k: PK, p: V3): V3 => [p[0] + PL[k].o[0], p[1] + PL[k].o[1], p[2] + PL[k].o[2]];
+
+const TOTAL = 575;
+const SHOTS: ShotDef[] = [
+  { id: 1, a: 0, b: 104, light: "day", place: "plain", sunW: BANK.sun, hide: ["hk_subway", "hk_swap", "hk_wedding"] },
+  { id: 2, a: 104, b: 190, light: "nightin", place: "plain", sunW: SUBWAY.sun, hide: ["hk_bank", "hk_swap", "hk_wedding"] },
+  { id: 3, a: 190, b: 400, light: "golden", place: "plain", sunW: SWAP.sun, hide: ["hk_bank", "hk_subway", "hk_wedding"] },
+  { id: 4, a: 400, b: TOTAL, light: "golden", place: "plain", sunW: WEDDING.sun, hide: ["hk_bank", "hk_subway", "hk_swap"] },
+];
+
+// ---------------- S1 bank: the run (3.7 m/s, already running on frame 0) ----------------
+const RUN1 = 3.7 / FPS;
+const bankY = (z: number) => 0.15 * (1 - smooth((z + 8.2) / 0.4)); // sidewalk 0.15 -> road 0 at the kerb (z -8)
+const nikoS1 = (f: number): V3 => { const z = -14.5 + RUN1 * f; return W("bank", [1.3 + 0.004 * f, bankY(z), z]); };
+const packS1 = (f: number): V3 => { const z = -15.9 + RUN1 * f; return W("bank", [3.0, bankY(z), z]); };
+// ---------------- S2 subway: down the platform toward -x ----------------
+const RUN2 = 4.3 / FPS;
+const nikoS2 = (f: number): V3 => W("subway", [7.5 - RUN2 * (f - 104), 1.1, -1.35]);
+const packS2 = (f: number): V3 => W("subway", [9.4 - RUN2 * (f - 104), 1.1, -1.0]);
+// ---------------- S3 swap: overpass deck top 10.2, rail at x 11.7..12.3; the truck drives -x along z 3.6 below ----------------
+const HOLD3: V3 = [12.45, 11.45, 3.4]; // the bag held out past the rail (rail x 11.7..12.3, top 11.2)
+const SHOT3 = 262, BED_Y = 3.1, FALL = Math.round(Math.sqrt((HOLD3[1] - BED_Y) / 4.9) * FPS), LAND = SHOT3 + 2 + FALL, TRUCK_V = 7 / FPS;
+const LAND_X = HOLD3[0] + 0.045 * FALL;
+const truckX = (f: number) => LAND_X - 1.8 - TRUCK_V * (f - LAND); // its dump bed centre sits at truckX + 1.6 (yaw -90)
+const NIKO3: V3 = [11.25, 10.2, 3.5], GRACIE3: V3 = [10.25, 10.2, 3.05];
+const bagS3 = (f: number): V3 => {
+  if (f < SHOT3 + 2) { const s = 0.04 * Math.sin(f * 0.11); return W("swap", [HOLD3[0], HOLD3[1] + s, HOLD3[2]]); }
+  const t = Math.min(f, LAND) - (SHOT3 + 2), tt = t / FPS;
+  if (f < LAND) return W("swap", [HOLD3[0] + 0.045 * t, HOLD3[1] - 4.9 * tt * tt, HOLD3[2] - 0.004 * t]);
+  const g = f - LAND, bounce = 0.35 * Math.max(0, Math.sin((g / 9) * Math.PI)) * Math.exp(-g / 10);
+  return W("swap", [truckX(f) + 1.8, BED_Y + bounce, 3.5]);
+};
+// ---------------- S4 wedding ----------------
+const SHOT4 = 505;
+const NIKO4: V3 = [0.35, 0.07, -5.0];
+const NIKO_SUIT: Outfit = { ...NIKO, turtle: false, suit: "#22222a", jacket: "#f0eee8", vest: undefined, tie: "#6a1e28", pants: "#22222a", boots: "#141216" };
+
+// ---------------- cameras ----------------
+const head = (p: V3, h = 1.55): V3 => [p[0], p[1] + h, p[2]];
+const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const CAMS: Record<number, Key[]> = {
+  // S1: ground lens 0.55 m up between the cop cars, dollying back ahead of them, then a crane up as they close in
+  1: [{ f: 0, s: knotPath([
+    { f: 0, pos: W("bank", [-1.0, 0.55, -6.6]), look: W("bank", [1.6, 1.35, -14.6]), fov: 30 },
+    { f: 55, pos: W("bank", [-1.2, 0.8, -2.2]), look: W("bank", [1.7, 1.3, -10.0]), fov: 30 },
+    { f: 104, pos: W("bank", [-1.5, 2.7, 3.6]), look: W("bank", [1.8, 1.55, -4.5]), fov: 33 },
+  ]) }],
+  // S2: lens backing away ahead of Niko at his speed, front 3/4 from the platform's wall side, slowly losing ground
+  2: [{ f: 104, s: (f) => { const n = nikoS2(f), u = (f - 104) / 86; return { pos: add(n, [-5.6 + 1.4 * u, 1.05 + 0.25 * u, -1.6]), look: add(n, [0.6, 1.45, 0.35]), fov: 31 }; } }],
+  // S3: (a) a backlit two-shot from outside the overpass; (b) on the shot the lens drops with the bag; (c) it rides the
+  // truck a moment; (d) it cranes back up to Niko looking down
+  3: [
+    { f: 190, s: knotPath([
+      { f: 190, pos: W("swap", [9.3, 12.2, 10.8]), look: W("swap", [11.0, 11.3, 3.0]), fov: 30 },
+      { f: 262, pos: W("swap", [9.9, 12.0, 9.0]), look: W("swap", [11.4, 11.35, 3.2]), fov: 30 },
+    ]) },
+    { f: 266, dur: 14, s: (f) => { const b = bagS3(f); return { pos: add(b, [1.6, 1.4, 3.6]), look: add(b, [0, -0.3, 0]), fov: 32 }; } },
+    { f: LAND + 4, dur: 18, s: (f) => { const b = bagS3(Math.min(f, 334)); return { pos: W("swap", [17.2, 7.4, 9.6]), look: add(b, [0, -0.3, 0]), fov: 32 }; } },
+    { f: 336, dur: 34, s: knotPath([
+      { f: 336, pos: W("swap", [17.0, 9.2, 8.6]), look: W("swap", [11.9, 11.3, 3.5]), fov: 30 },
+      { f: 400, pos: W("swap", [16.2, 10.7, 6.8]), look: W("swap", [11.8, 11.75, 3.5]), fov: 28 },
+    ]) },
+  ],
+  // S4: a slow telephoto push straight down the aisle onto Niko under the flower arch
+  4: [{ f: 400, s: knotPath([
+    { f: 400, pos: W("wedding", [0.3, 1.45, 5.0]), look: W("wedding", [0.35, 1.5, -5.0]), fov: 21 },
+    { f: TOTAL, pos: W("wedding", [0.3, 1.55, 0.6]), look: W("wedding", [0.35, 1.62, -5.0]), fov: 21 },
+  ]) }],
+};
+const TL = timeline({
+  SHOTS, CAMS, WHIP_CUTS: {}, WHIPS: [], KICKS: [[SHOT3 / FPS, 1.4], [SHOT4 / FPS, 1.1]], YAW: {}, FLY_WIN: {}, xfade: 8,
+  // cinematic depth: subject crisp, the background melts (focus on Niko's head; cranes / the fall go sharp)
+  DOF: [
+    { id: 1, f: 0, cInf: 10, focus: (f) => head(nikoS1(f)) },
+    { id: 2, f: 104, cInf: 10, focus: (f) => head(nikoS2(f)) },
+    { id: 3, f: 190, cInf: 10, focus: () => head(W("swap", NIKO3)) }, { id: 3, f: 264, dur: 10, cInf: 4, focus: (f) => bagS3(f) },
+    { id: 3, f: 340, dur: 30, cInf: 10, focus: () => head(W("swap", NIKO3)) },
+    { id: 4, f: 400, cInf: 22, focus: () => head(W("wedding", NIKO4), 1.6) },
+  ],
+});
+const { visemeAt, lineWords } = makeMouth([], "0");
+
+// ---------------- the cast ----------------
+const RUN_ARM_R = A([0.32, 0.3], [0.5, 0.12], "revolver");
+const stage = (id: number, f: number, cam: CamInfo): Stage => {
+  const out: Stage = { places: [], fx: [], sacks: [] }, t = f / FPS;
+  beginStage(SHOTS[id - 1].light, t, id, cam);
+  if (id === 1) {
+    const n = nikoS1(f), p = packS1(f);
+    put(out, cam, t, NIKO, "niko", 0, ...n, { ...gait((g) => RUN1 * g, 0, f, "run", 3.7), expr: "angry", arms: { r: RUN_ARM_R } }, [0.05, 1]);
+    put(out, cam, t, CAST.packie, "packie", 1, ...p, { ...gait((g) => RUN1 * g, 0, f, "run", 3.7, 0.4), expr: f < 50 ? "yell" : "grin", arms: { r: RUN_ARM_R }, swaps: [50 / FPS] }, [0, 1]);
+  } else if (id === 2) {
+    const n = nikoS2(f), p = packS2(f);
+    put(out, cam, t, NIKO, "niko", 0, ...n, { ...gait((g) => RUN2 * g, 104, f, "run", 4.3), expr: "stern", arms: { r: RUN_ARM_R } }, [-1, 0]);
+    put(out, cam, t, CAST.packie, "packie", 1, ...p, { ...gait((g) => RUN2 * g, 104, f, "run", 4.3, 0.45), expr: "grin" }, [-1, 0]);
+  } else if (id === 3) {
+    const n = W("swap", NIKO3), gr = W("swap", GRACIE3), b = bagS3(f), g = f - SHOT3;
+    const hold = f < SHOT3 + 2;
+    const reachL = hold ? { abs: true, e: [0, 0] as [number, number], h: toCard(cam, n, add(b, [-0.05, 0.22, 0])), hold: "grab" as const, front: true }
+      : A([-0.4, 0.15], [-lerp(0.8, 0.55, smooth(g / 10)), lerp(-0.05, 0.3, smooth(g / 10))], "open"); // the hand opens and drops back
+    // he holds the bag out over the rail; on the shot he flinches back from the sparks, then leans to the rail looking down
+    const lean = f < SHOT3 ? 0 : f < LAND + 20 ? -0.2 * smooth(g / 6) : -0.2 + 0.5 * smooth((f - LAND - 20) / 25), toRail = smooth((f - LAND - 20) / 12);
+    put(out, cam, t, NIKO, "niko", 0, n[0] + lean, n[1], n[2], { expr: f < SHOT3 ? "stern" : f < LAND + 20 ? "shock" : "dazed", swaps: [SHOT3 / FPS, (LAND + 20) / FPS], arms: { l: reachL }, headUp: f >= SHOT3 && g < 10 ? 0.06 * (take(g) - 1) : 0 }, turnTo([-0.25, 1], [1, 0.1], toRail));
+    put(out, cam, t, CAST.gracie, "gracie", 2, ...gr, { expr: f < SHOT3 ? "nervous" : "shock", swaps: [(SHOT3 + 2) / FPS] }, [0.3, 1]);
+    out.sacks!.push({ key: "bag", kind: "plain", x: b[0], y: b[1] - 0.16, z: b[2], up: [0, 1, 0], yaw: f < SHOT3 ? 0.3 : 0.3 + (Math.min(f, LAND) - SHOT3) * 0.09, r: [0.13, 0.16, 0.12] });
+    // the shot: a hot spark burst on the rail by his hand
+    if (g >= 0 && g < 9) { const k = 1 - g / 9, s = W("swap", [12.0, 11.25, 3.3]); out.fx.push({ key: "glowHalo", cw: 128, ch: 128, draw: glowDraw, x: s[0], y: s[1], z: s[2], w: 1.6 * k + 0.2, h: 1.6 * k + 0.2, soft: true }); }
+    if (f >= LAND) puff(out, b[0], 2.7, b[2] + 0.4, (f - LAND) / 16, 1.2); // gravel dust where it lands
+  } else {
+    const n = W("wedding", NIKO4), g = f - SHOT4;
+    const reach = g < 4 ? undefined : { l: A([-0.3, 0.32], [lerp(-0.42, -0.3, smooth(g / 12)), lerp(0.85, 0.55, smooth(g / 12))], "open"), r: A([0.3, 0.32], [lerp(0.42, 0.3, smooth(g / 12)), lerp(0.85, 0.55, smooth(g / 12))], "open") };
+    put(out, cam, t, NIKO_SUIT, "nikoSuit", 0, n[0], n[1], n[2] + 0.3 * smooth((g - 6) / 14), { expr: g < 0 ? "smile" : "shock", swaps: [SHOT4 / FPS], arms: reach, headUp: g >= 0 && g < 10 ? 0.07 * (take(g) - 1) : 0, crouch: g > 6 ? 0.25 * smooth((g - 6) / 16) : 0 }, [0, 1]);
+    if (g >= 0 && g < 5) { const s = W("wedding", [3.5, 1.4, -1]); out.fx.push({ key: "glowHalo", cw: 128, ch: 128, draw: glowDraw, x: s[0], y: s[1], z: s[2], w: 2.2 * (1 - g / 5), h: 2.2 * (1 - g / 5), soft: true }); } // the muzzle flash, out of focus at frame right
+  }
+  return out;
+};
+
+// ---------------- the world: every set built once at its offset; the dump truck is moved along the road ----------------
+type HookSet = { truck: THREE.Object3D | null; poses: ((f: number) => void)[] };
+const buildSet = (R: THREE.Object3D, kit: Parameters<SetDef["build"]>[1]): HookSet => {
+  const out: HookSet = { truck: null, poses: [] };
+  for (const k of Object.keys(PL) as PK[]) {
+    const g = new THREE.Group(); g.name = "hk_" + k; g.position.set(...(PL[k].o as unknown as V3)); R.add(g);
+    PL[k].d.build(g, kit);
+    if (PL[k].d.pose) out.poses.push(PL[k].d.pose!);
+    if (k === "swap") out.truck = g.children.find((c) => c.type === "Group" && Math.abs(c.position.x - 6) < 1e-3 && Math.abs(c.position.z - 3.6) < 1e-3) ?? null;
+  }
+  return out;
+};
+const poseSet = (s: HookSet, id: number, f: number) => {
+  for (const p of s.poses) p(f);
+  if (s.truck) { s.truck.position.x = id === 3 ? truckX(f) : 6; for (const w of s.truck.children) if ((w as THREE.Mesh).isMesh && w.position.y === 0.55) w.rotation.x = -(id === 3 ? truckX(f) : 0) / 0.55; }
+};
+
+// ---------------- the look: a film grade (teal shadows, warm highlights, a heavier vignette onto the subject) ----------------
+const film = (p: Partial<GradeParams>): GradeParams => ({ ky: [0.012, 0.075, 0.2, 0.47, 0.75, 0.91, 1], sat: [1.02, 1.08, 1.0], tintS: [0.035, -0.022], tintM: [0.004, -0.002], tintH: [-0.014, 0.012], vig: [0.34, 0.36], ...p });
+type C3 = [number, number, number];
+const P: StoryPlug<HookSet> = {
+  TOTAL, SHOTS, CAMS, tl: TL, frame: [1920, 1080], mouth: { visemeAt, lineWords }, captionAt: () => undefined, font: "egyptcat/ARLRDBD.TTF",
+  stage, buildSet, poseSet,
+  KEEP_NEAR: ["hk_bank", "hk_subway", "hk_swap", "hk_wedding"], GROUPS: ["hk_bank", "hk_subway", "hk_swap", "hk_wedding"],
+  look: {
+    lights: { day: { ...LIGHTS.day, ...BANK.tweak, shade: [0.42, 0.42, 0.5] as C3 }, nightin: { ...LIGHTS.nightin, ...SUBWAY.tweak }, golden: { ...LIGHTS.golden, ...WEDDING.tweak, shade: [0.38, 0.35, 0.47] as C3 } },
+    world: { nightin: { ...LOOK.nightin, ...SUBWAY.world }, golden: { ...LOOK.golden, ...WEDDING.world } },
+    grades: { day: film({}), nightin: film({ ky: [0.02, 0.09, 0.22, 0.48, 0.74, 0.9, 1], tintS: [0.03, -0.03], vig: [0.4, 0.34] }), golden: film({ sat: [1.0, 1.1, 1.08], tintS: [0.04, -0.012], tintH: [-0.02, 0.016] }) },
+    gradeStrength: { day: 1, nightin: 1, golden: 1 },
+    volumetricBy: { day: 0.006, nightin: 0.006, golden: 0.012 },
+  },
+};
+void clamp01; void glide; void (null as unknown as Shot);
+
+mountLive(P, { preload: loadNikoTex });

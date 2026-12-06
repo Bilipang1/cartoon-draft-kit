@@ -1,0 +1,8 @@
+// The world tour has no cast on screen (CORE §1: tour = sets only; the cast is on its own sheets, Sheet.tsx).
+import { beginStage, Stage, CamInfo } from "../../engine/act";
+import { FPS, shotOf } from "./story";
+
+export const stage = (id: number, f: number, cam: CamInfo): Stage => {
+  beginStage(shotOf(id).light, f / FPS, id, cam);
+  return { places: [], fx: [] };
+};

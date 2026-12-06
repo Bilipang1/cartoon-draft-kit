@@ -1,0 +1,32 @@
+// The heist world (2026-11-18): four places, each a named group a shot can hide (story.ts PL / GROUP):
+//   club.ts    the hideout: the strip-club back office with the heist board (script lines 1-5)
+//   street.ts  Power Street: the Union-Depository-style tower + plaza, the construction lot with the shaft + the truck, the cops (6, 9-11)
+//   under.ts   right under street.ts: the shaft, the 71 m tunnel, the breach, the vault full of gold (7-9)
+//   yard.ts    the train yard: the grade crossing, yard tracks + cars, overpass, river + arch bridge, the freight train (12-15)
+import * as THREE from "three";
+import type { Kit } from "../../engine/build";
+import { NOINK } from "../../engine/ink";
+import { PL, GROUP, Place, placeOf, shotOf, TOUR_STATE } from "./story";
+import { buildClub, poseClub, ClubRefs } from "./club";
+import { buildStreet, poseStreet, StreetRefs } from "./street";
+import { buildUnder, UnderRefs } from "./under";
+import { buildYard, poseYard, YardRefs } from "./yard";
+
+export type HeistSet = { groups: Record<Place, THREE.Group>; club: ClubRefs; street: StreetRefs; under: UnderRefs; yard: YardRefs };
+const group = (R: THREE.Object3D, p: Place) => { const g = new THREE.Group(); g.name = GROUP[p]; g.position.set(...PL[p]); R.add(g); return g; };
+
+export const buildSet = (R: THREE.Object3D, _kit: Kit): HeistSet => {
+  const groups = Object.fromEntries((Object.keys(PL) as Place[]).map((p) => [p, group(R, p)])) as Record<Place, THREE.Group>;
+  const S: HeistSet = { groups, club: buildClub(groups.club), street: buildStreet(groups.street), under: buildUnder(groups.under), yard: buildYard(groups.yard) };
+  // self-lit / see-through pieces (neon, lamps, glass, mesh fences, signs' glow) carry no world ink
+  for (const g of Object.values(groups)) g.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+    if (m && !Array.isArray(m) && (m instanceof THREE.ShaderMaterial || (m instanceof THREE.MeshBasicMaterial && (m.transparent || m.blending === THREE.AdditiveBlending || m.side === THREE.BackSide)) || m.transparent)) o.layers.set(NOINK); });
+  return S;
+};
+export const poseSet = (S: HeistSet, id: number, f: number, _t: number, _cam: THREE.PerspectiveCamera) => {
+  const p = placeOf(id), night = shotOf(id).light === "night", st = TOUR_STATE[id] ?? {};
+  if (p === "club") poseClub(S.club, f);
+  if (p === "street" || p === "under") poseStreet(S.street, f, night, !!st.cops);
+  S.under.caveIn.visible = !!st.caveIn;
+  if (p === "yard") poseYard(S.yard, f, night, (st.train ?? -170) + (f - (st.a ?? f)) * 0.04); /* tour: the nose at st.train, creeping toward the crossing */
+};

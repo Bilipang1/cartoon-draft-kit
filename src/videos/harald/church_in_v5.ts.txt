@@ -1,0 +1,206 @@
+// Harald v5 (2026-11-06, user: "the church should also have an interior build", ref 01 "Bishop holding staff in
+// church"): the inside of the Greek-rite church, built as its own room at CHURCH_IN (out of sight of every outdoor
+// lens, light preset "interior"). From ref 01 + Sicilian-Byzantine interiors (Cefalu, the Martorana, San Marco
+// d'Agro): a nave of marble columns under round arches, a barrel vault of gold mosaic with a blue starred band, an apse
+// whose half-dome holds a gold-ground Christ, a carved wooden iconostasis with gilded icons and royal doors, frescoed
+// saints in a band above painted-marble dados, an opus-sectile floor, polykandela (hanging rings of oil lamps) on
+// chains, tall brass candle stands, a lectern with the gospel book, and warm sun shafts from the high windows.
+import * as THREE from "three";
+import { Batch, V, lam, boxGeo } from "./build";
+import { NOINK } from "./ink";
+import { ctex, rng, rep, jit } from "./paint";
+import { CHURCH_IN } from "./story";
+import { at, stick, flameTip } from "./dress";
+
+const TAU = Math.PI * 2;
+const U = (r: () => number, a: number, b: number) => a + (b - a) * r();
+const INK = "#241726";
+
+// ---------------- painted surfaces ----------------
+/** a gold-ground icon figure: halo, head, robe in a colour, a book or a raised hand (simple, the refs' flat style) */
+const saint = (g: CanvasRenderingContext2D, x: number, y: number, s: number, robe: string, cloak: string, r: () => number) => {
+  g.lineWidth = 3 * s; g.strokeStyle = INK;
+  g.fillStyle = "#f6d57a"; g.beginPath(); g.arc(x, y, 30 * s, 0, TAU); g.fill(); g.stroke(); // the halo
+  g.fillStyle = robe; g.beginPath(); g.moveTo(x - 34 * s, y + 160 * s); g.lineTo(x - 22 * s, y + 30 * s); g.lineTo(x + 22 * s, y + 30 * s); g.lineTo(x + 34 * s, y + 160 * s); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = cloak; g.beginPath(); g.moveTo(x - 26 * s, y + 34 * s); g.quadraticCurveTo(x + 10 * s, y + 70 * s, x + 30 * s, y + 150 * s); g.lineTo(x + 34 * s, y + 160 * s); g.lineTo(x + 8 * s, y + 160 * s); g.quadraticCurveTo(x - 6 * s, y + 90 * s, x - 26 * s, y + 34 * s); g.fill(); g.stroke();
+  g.fillStyle = "#f2d2b0"; g.beginPath(); g.ellipse(x, y + 2 * s, 17 * s, 20 * s, 0, 0, TAU); g.fill(); g.stroke(); // the face
+  g.fillStyle = r() < 0.5 ? "#5a3a2a" : "#e9e5dc"; g.beginPath(); g.ellipse(x, y + 18 * s, 12 * s, 9 * s, 0, 0, Math.PI); g.fill(); // the beard
+  g.fillStyle = INK; g.beginPath(); g.arc(x - 6 * s, y - 2 * s, 2.2 * s, 0, TAU); g.arc(x + 6 * s, y - 2 * s, 2.2 * s, 0, TAU); g.fill();
+  if (r() < 0.5) { g.fillStyle = "#b8323a"; g.fillRect(x - 12 * s, y + 70 * s, 24 * s, 30 * s); g.strokeRect(x - 12 * s, y + 70 * s, 24 * s, 30 * s); g.fillStyle = "#f6d57a"; g.fillRect(x - 2 * s, y + 74 * s, 4 * s, 22 * s); } // a red gospel book
+  else { g.fillStyle = "#f2d2b0"; g.beginPath(); g.arc(x + 26 * s, y + 52 * s, 7 * s, 0, TAU); g.fill(); g.stroke(); } // a blessing hand
+};
+/** gold mosaic: small tesserae in warm golds with a few darker ones, optional star field band */
+const goldMosaic = () => ctex("ciGoldMosaic", 512, 512, (g, r) => {
+  g.fillStyle = "#8a6420"; g.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 8) for (let x = (y / 8) % 2 ? 4 : 0; x < 512; x += 8) { g.fillStyle = jit(r, ["#e8bf52", "#d9a83e", "#f2cf6a", "#c99a36"][Math.floor(r() * 4)], 0.08, 4, 0.1); g.fillRect(x + 0.6, y + 0.6, 6.8, 6.8); }
+  for (let i = 0; i < 40; i++) { const gr = g.createRadialGradient(U(r, 0, 512), U(r, 0, 512), 0, U(r, 0, 512), U(r, 0, 512), U(r, 30, 90)); gr.addColorStop(0, "rgba(255,240,190,.18)"); gr.addColorStop(1, "rgba(255,240,190,0)"); g.fillStyle = gr; g.fillRect(0, 0, 512, 512); }
+});
+const starBand = () => ctex("ciStarBand", 512, 512, (g, r) => {
+  g.fillStyle = "#1e3a7a"; g.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 8) for (let x = (y / 8) % 2 ? 4 : 0; x < 512; x += 8) { g.fillStyle = jit(r, ["#244a92", "#1e3f84", "#2a56a2"][Math.floor(r() * 3)], 0.08, 4, 0.1); g.fillRect(x + 0.6, y + 0.6, 6.8, 6.8); }
+  for (let i = 0; i < 26; i++) { const x = U(r, 20, 492), y = U(r, 20, 492), s = U(r, 6, 12); g.fillStyle = "#f2cf6a"; g.beginPath(); for (let k = 0; k < 10; k++) { const a = (k / 10) * TAU, rr = k % 2 ? s * 0.4 : s; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
+  g.fillStyle = "#d9a83e"; g.fillRect(0, 0, 512, 10); g.fillRect(0, 502, 512, 10);
+});
+/** the fresco band: saints standing under painted arches on an ochre ground, a red border top + bottom */
+const frescoBand = () => ctex("ciFresco", 1024, 512, (g, r) => {
+  g.fillStyle = "#c98a4a"; g.fillRect(0, 0, 1024, 512);
+  for (let k = 0; k < 4; k++) { const x = 128 + k * 256;
+    g.fillStyle = "#2a4a7a"; g.beginPath(); g.moveTo(x - 100, 470); g.lineTo(x - 100, 150); g.arc(x, 150, 100, Math.PI, 0); g.lineTo(x + 100, 470); g.closePath(); g.fill(); // the blue niche
+    g.strokeStyle = "#e8d8b0"; g.lineWidth = 10; g.stroke();
+    saint(g, x, 150, 1.55, ["#efe4cc", "#b8323a", "#3f7a4a", "#e2b14a"][k], ["#b8323a", "#2f5fa0", "#7a2a4a", "#3f7a4a"][k], r); }
+  g.fillStyle = "#8a2a2a"; g.fillRect(0, 0, 1024, 26); g.fillRect(0, 486, 1024, 26);
+  g.fillStyle = "#e8d8b0"; for (let x = 0; x < 1024; x += 32) { g.fillRect(x, 8, 16, 10); g.fillRect(x + 16, 494, 16, 10); }
+  for (let i = 0; i < 60; i++) { g.fillStyle = r() < 0.5 ? "rgba(90,60,40,.08)" : "rgba(255,240,210,.08)"; g.beginPath(); g.arc(U(r, 0, 1024), U(r, 0, 512), U(r, 20, 70), 0, TAU); g.fill(); }
+});
+/** the dado: painted marble panels (porphyry red, verde antico) in cream frames */
+const dadoTex = () => ctex("ciDado", 1024, 256, (g, r) => {
+  g.fillStyle = "#e8dcc0"; g.fillRect(0, 0, 1024, 256);
+  for (let k = 0; k < 4; k++) { const x = k * 256 + 18, col = k % 2 ? "#7a2a34" : "#3f6a52"; g.fillStyle = col; g.fillRect(x, 22, 220, 212);
+    for (let i = 0; i < 10; i++) { g.strokeStyle = `rgba(255,240,230,${U(r, 0.12, 0.3)})`; g.lineWidth = U(r, 1, 3); g.beginPath(); let xx = x + U(r, 0, 220), y = 22; g.moveTo(xx, y); while (y < 234) { xx = Math.min(x + 220, Math.max(x, xx + U(r, -20, 20))); y += U(r, 14, 30); g.lineTo(xx, y); } g.stroke(); }
+    g.strokeStyle = "#c9a04a"; g.lineWidth = 6; g.strokeRect(x, 22, 220, 212); g.fillStyle = "#e2b14a"; g.beginPath(); g.arc(x + 110, 128, 20, 0, TAU); g.fill(); }
+  g.strokeStyle = INK; g.lineWidth = 4; g.strokeRect(2, 2, 1020, 252);
+});
+/** the opus sectile floor: cream marble with interlaced porphyry + serpentine roundels in squares, a border */
+const floorTex = () => ctex("ciFloor", 1024, 1024, (g, r) => {
+  g.fillStyle = "#e6dcc8"; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = i * 256, y = j * 256;
+    g.fillStyle = (i + j) % 2 ? "#3f6a52" : "#8a2a34"; g.fillRect(x + 16, y + 16, 224, 224);
+    g.fillStyle = "#e6dcc8"; g.beginPath(); g.arc(x + 128, y + 128, 96, 0, TAU); g.fill();
+    g.fillStyle = (i + j) % 2 ? "#8a2a34" : "#3f6a52"; g.beginPath(); g.arc(x + 128, y + 128, 72, 0, TAU); g.fill();
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; g.fillStyle = k % 2 ? "#d9a83e" : "#2a3a6a"; g.beginPath(); g.moveTo(x + 128, y + 128); g.arc(x + 128, y + 128, 40, a, a + TAU / 8); g.closePath(); g.fill(); }
+    g.strokeStyle = "rgba(40,30,30,.6)"; g.lineWidth = 3; g.strokeRect(x + 16, y + 16, 224, 224); g.beginPath(); g.arc(x + 128, y + 128, 96, 0, TAU); g.stroke(); g.beginPath(); g.arc(x + 128, y + 128, 72, 0, TAU); g.stroke(); }
+  for (let i = 0; i < 30; i++) { g.strokeStyle = `rgba(150,140,130,${U(r, 0.1, 0.25)})`; g.lineWidth = U(r, 1, 2.5); g.beginPath(); let x = U(r, 0, 1024), y = U(r, 0, 1024); g.moveTo(x, y); for (let s = 0; s < 6; s++) { x += U(r, -50, 50); y += U(r, -50, 50); g.lineTo(x, y); } g.stroke(); }
+});
+/** an icon panel: gold ground, a red frame, a saint (Christ / the Virgin / a saint) */
+const iconTex = (k: number) => ctex("ciIcon" + k, 256, 384, (g, r) => {
+  g.fillStyle = "#7a2a2a"; g.fillRect(0, 0, 256, 384); g.fillStyle = "#e2b14a"; g.fillRect(14, 14, 228, 356);
+  for (let i = 0; i < 200; i++) { g.fillStyle = "rgba(255,240,190,.2)"; g.fillRect(U(r, 14, 242), U(r, 14, 370), 3, 3); }
+  saint(g, 128, 120, 1.25, ["#7a2a4a", "#2f4f9a", "#b8323a", "#3f7a4a", "#efe4cc"][k % 5], ["#2f4f9a", "#7a2a4a", "#e2b14a", "#b8323a", "#3f7a4a"][k % 5], r);
+  g.strokeStyle = INK; g.lineWidth = 5; g.strokeRect(3, 3, 250, 378);
+});
+/** the half-dome: Christ Pantocrator on gold, arms open, a starred blue band below (ref 01's apse mosaic) */
+const pantocratorTex = () => ctex("ciPanto", 1024, 512, (g, r) => {
+  const gm = goldMosaic().image as HTMLCanvasElement; for (let x = 0; x < 1024; x += 512) g.drawImage(gm, x, 0);
+  g.save(); g.translate(512, 120); saint(g, 0, 0, 2.2, "#7a2a4a", "#2f4f9a", rng(7)); g.restore();
+  g.fillStyle = "#1e3a7a"; g.fillRect(0, 470, 1024, 42); g.fillStyle = "#e2b14a"; g.fillRect(0, 466, 1024, 8);
+  void r;
+});
+/** the carved wood of the iconostasis: dark walnut with gilt beading */
+const woodTex = () => ctex("ciWood", 256, 256, (g, r) => {
+  g.fillStyle = "#5a3424"; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 40; i++) { g.strokeStyle = "rgba(30,15,10,.3)"; g.lineWidth = 1.5; const y = U(r, 0, 256); g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(80, y + U(r, -8, 8), 170, y + U(r, -8, 8), 256, y); g.stroke(); }
+  g.fillStyle = "#d8a83e"; for (let x = 8; x < 256; x += 32) { g.beginPath(); g.arc(x, 8, 4, 0, TAU); g.fill(); g.beginPath(); g.arc(x, 248, 4, 0, TAU); g.fill(); }
+});
+/** a warm sun shaft (additive card): bright at the window end, fading down */
+const shaftTex = () => ctex("ciShaft", 64, 512, (g) => {
+  const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, "rgba(255,226,160,0.5)"); gr.addColorStop(0.6, "rgba(255,210,140,0.2)"); gr.addColorStop(1, "rgba(255,200,130,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 512);
+  const gx = g.createLinearGradient(0, 0, 64, 0); gx.addColorStop(0, "rgba(0,0,0,1)"); gx.addColorStop(0.35, "rgba(0,0,0,0)"); gx.addColorStop(0.65, "rgba(0,0,0,0)"); gx.addColorStop(1, "rgba(0,0,0,1)"); g.globalCompositeOperation = "destination-out"; g.fillStyle = gx; g.fillRect(0, 0, 64, 512);
+});
+const windowTex = () => ctex("ciWindow", 128, 256, (g) => {
+  g.beginPath(); g.moveTo(0, 256); g.lineTo(0, 64); g.arc(64, 64, 64, Math.PI, 0); g.lineTo(128, 256); g.closePath(); g.clip();
+  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#fff6dc"); gr.addColorStop(1, "#f2d08a"); g.fillStyle = gr; g.fillRect(0, 0, 128, 256);
+  g.strokeStyle = "rgba(150,110,60,.6)"; g.lineWidth = 4; for (let x = 0; x < 128; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke(); } for (let y = 64; y < 256; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke(); }
+});
+
+const M = {
+  plaster: () => lam("ciPlaster", () => ({ color: "#e2cfa8" })),
+  gold: () => lam("ciGold", () => ({ color: "#d8a83e" })),
+  brass: () => lam("ciBrass", () => ({ color: "#c99a3c" })),
+  marbleCol: () => lam("ciColumn", () => ({ map: ctex("ciColumnT", 256, 512, (g, r) => { g.fillStyle = "#6a8a7a"; g.fillRect(0, 0, 256, 512); for (let i = 0; i < 18; i++) { g.strokeStyle = `rgba(230,240,235,${U(r, 0.15, 0.4)})`; g.lineWidth = U(r, 1, 3); g.beginPath(); let x = U(r, 0, 256), y = 0; g.moveTo(x, y); while (y < 512) { x += U(r, -30, 30); y += U(r, 20, 40); g.lineTo(x, y); } g.stroke(); } }) })),
+  stone: () => lam("ciStone", () => ({ color: "#d6c4a0" })),
+  wood: () => lam("ciWoodM", () => ({ map: woodTex() })),
+  iron: () => lam("darkIron", () => ({ color: "#3e3a44" })),
+  wax: () => lam("sicCandle", () => ({ color: "#f4ecd6" })),
+  red: () => lam("ciRedCloth", () => ({ color: "#8a2632" })),
+};
+/** candle flames inside (always lit: an interior), plus their warm lights */
+const LIGHTS: THREE.PointLight[] = [];
+const lamp = (root: THREE.Object3D, x: number, y: number, z: number, I: number, R: number) => { const l = new THREE.PointLight(new THREE.Color(1.0, 0.68, 0.32), I, R); l.position.set(x, y, z); root.add(l); LIGHTS.push(l); };
+
+export const buildChurchIn = (b: Batch, root: THREE.Object3D) => {
+  const [X, , Z] = CHURCH_IN, W2 = 6.5, ZE = Z + 11, ZI = Z - 8, WH = 8, VR = W2, fl = new Batch();
+  LIGHTS.length = 0;
+  // ---- the shell: thick walls (their inner faces face the nave), the floor, the vault, the entrance wall ----
+  b.add(boxGeo(V(X - W2 - 1, -0.3, ZI - 6), V(X + W2 + 1, 0, ZE + 1), 0), lam("ciFloorM", () => ({ map: rep(floorTex(), 3, 5) })));
+  for (const s of [-1, 1]) b.add(boxGeo(V(X + s * W2 + (s > 0 ? 0 : -1), 0, ZI - 6), V(X + s * W2 + (s > 0 ? 1 : 0), WH + 0.2, ZE + 1)), M.plaster());
+  b.add(boxGeo(V(X - W2 - 1, 0, ZE), V(X + W2 + 1, WH + VR + 1, ZE + 1)), M.plaster());
+  { const vg = new THREE.CylinderGeometry(VR, VR, ZE - ZI + 2.2, 32, 1, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2); // reaches back to the apse wall (a 0.4 m slot showed sky) vg.scale(-1, 1, 1);
+    const uv = vg.attributes.uv as THREE.BufferAttribute; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6, uv.getY(i) * 5);
+    b.add(vg, lam("ciVaultGold", () => ({ map: goldMosaic(), side: THREE.DoubleSide })), at(X, WH, (ZE + ZI) / 2 - 0.6));
+    const sb = new THREE.CylinderGeometry(VR - 0.03, VR - 0.03, ZE - ZI + 1, 32, 1, true, -0.28, 0.56).rotateX(-Math.PI / 2); sb.scale(-1, 1, 1); // the starred blue band along the crown
+    const uv2 = sb.attributes.uv as THREE.BufferAttribute; for (let i = 0; i < uv2.count; i++) uv2.setXY(i, uv2.getX(i), uv2.getY(i) * 6);
+    b.add(sb, lam("ciStarBandM", () => ({ map: starBand(), side: THREE.DoubleSide })), at(X, WH, (ZE + ZI) / 2));
+    b.add(boxGeo(V(X - W2 - 1, WH + VR, ZI - 6), V(X + W2 + 1, WH + VR + 1, ZE + 1)), M.plaster()); } // a lid over the vault (blocks the sun's shadow map)
+  // the wall bands on both long walls: dado (0-2.4 m), fresco saints (2.6-5.6), a gold mosaic frieze up to the vault
+  for (const s of [-1, 1]) { const x = X + s * (W2 - 0.02), yaw = -s * Math.PI / 2, L = ZE - ZI;
+    for (let k = 0; k < Math.ceil(L / 6); k++) { const z = ZI + 3 + k * 6; if (z > ZE - 1) continue;
+      b.add(new THREE.PlaneGeometry(6, 2.4), lam("ciDadoM", () => ({ map: dadoTex() })), at(x, 1.2, z, yaw));
+      b.add(new THREE.PlaneGeometry(6, 3.0), lam("ciFrescoM", () => ({ map: frescoBand() })), at(x, 4.1, z, yaw)); }
+    b.add(new THREE.PlaneGeometry(L, 2.4).translate(0, 0, 0), lam("ciFriezeM", () => ({ map: rep(goldMosaic(), L / 2.4, 1) })), at(x, 6.8, (ZE + ZI) / 2, yaw));
+    b.add(boxGeo(V(-0.12, -0.08, -L / 2), V(0.12, 0.08, L / 2)), M.gold(), at(x - s * 0.1, 5.65, (ZE + ZI) / 2)); b.add(boxGeo(V(-0.12, -0.08, -L / 2), V(0.12, 0.08, L / 2)), M.gold(), at(x - s * 0.1, 2.5, (ZE + ZI) / 2)); // gilt mouldings
+    // the high windows + their sun shafts (from the right wall only: one sun)
+    for (let k = 0; k < 3; k++) { const z = ZI + 4 + k * 5.5; b.add(new THREE.PlaneGeometry(1.1, 2.0), new THREE.MeshBasicMaterial({ map: windowTex(), transparent: true, alphaTest: 0.5, fog: false, color: new THREE.Color(1.15, 1.05, 0.9) }), at(x - s * 0.01, 7.0, z, yaw));
+      if (s > 0) { const sm = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 11), new THREE.MeshBasicMaterial({ map: shaftTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+        sm.position.set(x - 3.2, 3.6, z + 0.6); sm.rotation.set(0, -Math.PI / 2 + 0.25, -0.62); sm.layers.set(NOINK); sm.renderOrder = 3; root.add(sm); } } }
+  // the entrance wall: a fresco of the Virgin over the door, the door itself
+  b.add(new THREE.PlaneGeometry(4.4, 3.2), lam("ciEntryFresco", () => ({ map: iconTex(1) })), at(X, 6.0, ZE - 0.02, Math.PI));
+  b.add(new THREE.PlaneGeometry(2.2, 3.4), lam("ciDoor", () => ({ map: woodTex() })), at(X, 1.7, ZE - 0.02, Math.PI));
+  // ---- the arcades: 4 verde columns a side with gilt capitals and bases, round arches between, dark aisles behind ----
+  const CX = W2 - 2.2, colZ = [ZI + 3, ZI + 7.5, ZI + 12, ZI + 16.5];
+  for (const s of [-1, 1]) { for (const z of colZ) { const x = X + s * CX;
+      b.add(new THREE.CylinderGeometry(0.32, 0.36, 4.3, 16).translate(0, 2.45, 0), M.marbleCol(), at(x, 0, z));
+      b.add(boxGeo(V(-0.5, 0, -0.5), V(0.5, 0.3, 0.5)), M.stone(), at(x, 0, z)); b.add(new THREE.CylinderGeometry(0.42, 0.42, 0.16, 16).translate(0, 0.38, 0), M.gold(), at(x, 0, z));
+      b.add(new THREE.CylinderGeometry(0.55, 0.34, 0.45, 16).translate(0, 4.82, 0), M.gold(), at(x, 0, z)); b.add(boxGeo(V(-0.6, 5.05, -0.6), V(0.6, 5.25, 0.6)), M.gold(), at(x, 0, z)); }
+    for (let k = 0; k + 1 < colZ.length; k++) { const z0 = colZ[k] + 0.6, z1 = colZ[k + 1] - 0.6, zc = (z0 + z1) / 2, r0 = (z1 - z0) / 2, sh = new THREE.Shape();
+      sh.moveTo(-r0 - 0.6, 0); sh.lineTo(-r0, 0); sh.absarc(0, 0, r0, Math.PI, 0, true); sh.lineTo(r0 + 0.6, 0); sh.lineTo(r0 + 0.6, r0 + 0.9); sh.lineTo(-r0 - 0.6, r0 + 0.9); sh.closePath();
+      const ag = new THREE.ExtrudeGeometry(sh, { depth: 0.7, bevelEnabled: false, curveSegments: 16 }); const uv = ag.attributes.uv as THREE.BufferAttribute; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 3, uv.getY(i) / 3);
+      b.add(ag, lam("ciArchStone", () => ({ map: rep(ctex("ciVouss", 256, 256, (g) => { g.fillStyle = "#e8dcc0"; g.fillRect(0, 0, 256, 256); for (let x = 0; x < 256; x += 64) { g.fillStyle = "#b8603e"; g.fillRect(x, 0, 32, 256); } }), 1, 1) })), at(X + s * CX - 0.35, 5.25, zc, Math.PI / 2)); }
+    b.add(boxGeo(V(-0.35, 0, -(colZ[3] - colZ[0]) / 2 - 1.2), V(0.35, 2.2, (colZ[3] - colZ[0]) / 2 + 1.2)), M.plaster(), at(X + s * CX, 5.25 + (colZ[1] - colZ[0] - 1.2) / 2 + 0.9, (colZ[0] + colZ[3]) / 2)); // the wall over the arcade
+  }
+  // ---- the apse: a half cylinder behind the iconostasis, its half-dome with the Pantocrator ----
+  { const AR = 4.2, az = ZI - 1.2;
+    const ac = new THREE.CylinderGeometry(AR, AR, WH, 24, 1, true, Math.PI / 2, Math.PI).translate(0, WH / 2, 0); ac.scale(-1, 1, 1);
+    b.add(ac, lam("ciApseWall", () => ({ map: rep(goldMosaic(), 3, 2), side: THREE.DoubleSide })), at(X, 0, az));
+    const hd = new THREE.SphereGeometry(AR, 24, 12, Math.PI, Math.PI, 0, Math.PI / 2); hd.scale(-1, 1, 1); // phi PI..2PI = the -z half
+    b.add(hd, lam("ciPantoM", () => ({ map: pantocratorTex(), side: THREE.DoubleSide })), at(X, WH, az));
+    b.add(boxGeo(V(X - W2, 0, az - 0.2), V(X - AR, WH + VR, az + 0.3)), M.plaster()); b.add(boxGeo(V(X + AR, 0, az - 0.2), V(X + W2, WH + VR, az + 0.3)), M.plaster());
+    b.add(boxGeo(V(X - AR, WH + AR, az - 0.2), V(X + AR, WH + VR, az + 0.3)), lam("ciVaultGoldB", () => ({ map: rep(goldMosaic(), 3, 1) })));
+    b.add(boxGeo(V(-1.2, 0, -0.6), V(1.2, 1.05, 0.6)), lam("ciAltar", () => ({ map: dadoTex() })), at(X, 0, az - 2.4)); // the altar under its red cloth
+    b.add(boxGeo(V(-1.3, 1.05, -0.7), V(1.3, 1.12, 0.7)), M.red(), at(X, 0, az - 2.4)); }
+  // ---- the iconostasis: a dark carved screen across the nave, two tiers of icons, the gilded royal doors, a cross on top ----
+  { const z = ZI, hw = W2 - 0.3, H1 = 3.4, H2 = 4.8, wood = M.wood();
+    b.add(boxGeo(V(X - hw, 0, z - 0.15), V(X - 1.2, 0.9, z + 0.15)), wood); b.add(boxGeo(V(X + 1.2, 0, z - 0.15), V(X + hw, 0.9, z + 0.15)), wood);
+    for (const x of [-hw, -3.6, -1.2, 1.2, 3.6, hw]) b.add(boxGeo(V(-0.12, 0, -0.18), V(0.12, H2, 0.18)), wood, at(X + x, 0, z));
+    b.add(boxGeo(V(X - hw, H1, z - 0.2), V(X + hw, H1 + 0.22, z + 0.2)), wood); b.add(boxGeo(V(X - hw - 0.1, H2, z - 0.25), V(X + hw + 0.1, H2 + 0.3, z + 0.25)), wood);
+    b.add(boxGeo(V(X - hw - 0.1, H2 + 0.3, z - 0.27), V(X + hw + 0.1, H2 + 0.36, z + 0.27)), M.gold());
+    let k = 0; for (const [x0, x1] of [[-hw, -3.6], [-3.6, -1.2], [1.2, 3.6], [3.6, hw]]) { const w = x1 - x0 - 0.3; b.add(new THREE.PlaneGeometry(w, 2.3), lam("ciIconM" + k, () => ({ map: iconTex(k) })), at(X + (x0 + x1) / 2, 0.9 + 1.25, z + 0.19)); k++; }
+    for (let i = 0; i < 9; i++) { const x = -hw + 0.7 + i * ((2 * hw - 1.4) / 8); b.add(new THREE.PlaneGeometry(0.9, 1.1), lam("ciIconM" + (i % 5 + 5), () => ({ map: iconTex(i % 5 + 5) })), at(X + x, H1 + 0.22 + 0.62, z + 0.21)); }
+    { const sh = new THREE.Shape(); sh.moveTo(-1.2, 0); sh.lineTo(-1.2, 2.6); sh.absarc(0, 2.6, 1.2, Math.PI, 0, true); sh.lineTo(1.2, 0); sh.lineTo(1.08, 0); sh.lineTo(1.08, 2.6); sh.absarc(0, 2.6, 1.08, 0, Math.PI, false); sh.lineTo(-1.08, 0); sh.closePath();
+      b.add(new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: false, curveSegments: 16 }), M.gold(), at(X, 0, z - 0.1)); } // the royal doors' gilt arch
+    for (const s of [-1, 1]) b.add(boxGeo(V(-0.52, 0, -0.04), V(0.52, 2.5, 0.04)), lam("ciRoyalDoor", () => ({ map: ctex("ciRoyalDoorT", 128, 256, (g) => { g.fillStyle = "#d8a83e"; g.fillRect(0, 0, 128, 256); g.strokeStyle = "#8a6420"; g.lineWidth = 5; g.strokeRect(10, 10, 108, 236); for (let y = 30; y < 240; y += 52) { g.beginPath(); g.arc(64, y + 20, 18, 0, TAU); g.stroke(); } }) })), at(X + s * 0.55, 0, z + 0.05));
+    b.add(boxGeo(V(-0.08, 0, -0.06), V(0.08, 1.8, 0.06)), M.gold(), at(X, H2 + 0.36, z)); b.add(boxGeo(V(-0.6, 1.1, -0.06), V(0.6, 1.26, 0.06)), M.gold(), at(X, H2 + 0.36, z)); // the cross on top
+  }
+  // ---- polykandela: rings of glass oil lamps on chains from the vault, lit ----
+  for (const [x, y, z, R] of [[0, 4.6, ZI + 5, 0.9], [0, 4.9, ZI + 11, 1.1], [0, 4.6, ZI + 17, 0.9], [-CX, 4.2, ZI + 9, 0.55], [CX, 4.2, ZI + 9, 0.55]] as const) {
+    const cx = X + x, cz = z;
+    b.add(new THREE.TorusGeometry(R, 0.05, 6, 32).rotateX(Math.PI / 2), M.brass(), at(cx, y, cz));
+    for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU; stick(b, V(cx + Math.cos(a) * R, y, cz + Math.sin(a) * R), V(cx, y + 1.0, cz), 0.012, M.iron(), 4); }
+    stick(b, V(cx, y + 1.0, cz), V(cx, WH + VR - 0.2, cz), 0.018, M.iron(), 4);
+    const n = Math.round(R * 10);
+    for (let k = 0; k < n; k++) { const a = (k / n) * TAU, lx = cx + Math.cos(a) * R, lz = cz + Math.sin(a) * R; b.add(new THREE.CylinderGeometry(0.07, 0.04, 0.14, 8), lam("ciLampGlass", () => ({ color: "#f2c86a" })), at(lx, y + 0.03, lz)); flameTip(fl, lx, y + 0.1, lz); }
+    lamp(root, cx, y - 0.1, cz, 0.9, 7.5);
+  }
+  // ---- tall brass candle stands before the icons, a lectern with the gospel book, a censer stand ----
+  for (const s of [-1, 1]) { const x = X + s * 2.4, z = ZI + 1.4;
+    b.add(new THREE.CylinderGeometry(0.06, 0.1, 1.3, 10).translate(0, 0.65, 0), M.brass(), at(x, 0, z)); b.add(new THREE.CylinderGeometry(0.4, 0.5, 0.1, 14).translate(0, 0.05, 0), M.brass(), at(x, 0, z));
+    b.add(new THREE.CylinderGeometry(0.55, 0.3, 0.12, 16).translate(0, 1.36, 0), M.brass(), at(x, 0, z));
+    for (let k = 0; k < 11; k++) { const a = (k / 11) * TAU, rr = k % 2 ? 0.42 : 0.25, cxx = x + Math.cos(a) * rr, czz = z + Math.sin(a) * rr, hh = 0.25 + 0.08 * (k % 3); b.add(new THREE.CylinderGeometry(0.018, 0.018, hh, 6).translate(0, hh / 2, 0), M.wax(), at(cxx, 1.42, czz)); flameTip(fl, cxx, 1.42 + hh, czz); }
+    lamp(root, x, 2.0, z, 0.7, 5); }
+  { const x = X - 1.6, z = ZI + 4.0; b.add(new THREE.CylinderGeometry(0.07, 0.12, 1.1, 8).translate(0, 0.55, 0), M.wood(), at(x, 0, z)); b.add(boxGeo(V(-0.35, 0, -0.28), V(0.35, 0.08, 0.28)), M.wood(), at(x, 1.1, z).multiply(new THREE.Matrix4().makeRotationX(0.35)));
+    b.add(boxGeo(V(-0.3, 0.08, -0.22), V(0.3, 0.16, 0.22)), M.red(), at(x, 1.1, z).multiply(new THREE.Matrix4().makeRotationX(0.35)));
+    b.add(boxGeo(V(-0.05, 0.161, -0.12), V(0.05, 0.165, 0.12)), M.gold(), at(x, 1.1, z).multiply(new THREE.Matrix4().makeRotationX(0.35))); }
+  // ---- a few benches along the walls for the old (Greek churches stand), a woven red carpet up the nave ----
+  for (const s of [-1, 1]) for (const z of [ZI + 9, ZI + 13.5]) b.add(boxGeo(V(-0.25, 0.42, -1.1), V(0.25, 0.5, 1.1)), lam("oakHD", () => ({ color: "#8a5a3a" })), at(X + s * (W2 - 0.6), 0, z));
+  b.add(boxGeo(V(X - 1.1, 0, ZI + 0.6), V(X + 1.1, 0.012, ZE - 0.5)), lam("ciCarpet", () => ({ map: rep(ctex("ciCarpetT", 256, 512, (g, r) => { g.fillStyle = "#8a1e26"; g.fillRect(0, 0, 256, 512); g.fillStyle = "#d9a83e"; g.fillRect(0, 0, 16, 512); g.fillRect(240, 0, 16, 512); for (let y = 32; y < 512; y += 96) { g.strokeStyle = "#d9a83e"; g.lineWidth = 6; g.beginPath(); g.moveTo(128, y - 30); g.lineTo(160, y); g.lineTo(128, y + 30); g.lineTo(96, y); g.closePath(); g.stroke(); } for (let i = 0; i < 200; i++) { g.fillStyle = "rgba(60,10,15,.15)"; g.fillRect(U(r, 16, 240), U(r, 0, 512), 3, 3); } }), 1, 8) })));
+  fl.build(root, false);
+};
