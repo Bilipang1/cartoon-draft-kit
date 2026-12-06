@@ -32,6 +32,11 @@ elseif (Test-Path "cartoon-draft-kit-ref-sheets.zip") {
 }
 else { Write-Warning "Ask Bili for cartoon-draft-kit-ref-sheets.zip, put it in this folder and run setup.ps1 again (the planner and verifier need it)" }
 
+# the practice short (out/needle + public/needle); never overwrites one already started
+foreach ($d in "out\needle", "public\needle") {
+  if (-not (Test-Path $d)) { Copy-Item "samples\needle\$d" $d -Recurse }
+}
+
 npx tsc --noEmit
 if ($LASTEXITCODE -ne 0) { throw "type check failed" }
 Write-Host "Done. Next: README.md 'VideoHub' and 'Make a draft'."

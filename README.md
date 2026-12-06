@@ -20,6 +20,8 @@ script + VO ──► /cartoon-fast <name> ──► live draft in VideoHub ─�
 | `.claude/agents/` | planner, world, scene, builder, verifier agents the commands spawn |
 | `.claude/skills/cartoon-refined-production/` | the rules (CORE, LESSONS, REPEAT_ISSUES, stages, memories) |
 | `CLAUDE.md` | the engine rules Claude reads in every session here |
+| `taste/` | Bili's taste: weeks of his verdicts with the reason for each (`memories/`), the reference analysis behind them (`analysis/`: why each ref shot works, camera, acting, light, motion, look, script voice) and every finished short's round-by-round notes (`history/`). `taste/INDEX.md` loads in every session. |
+| `samples/needle/` | the 26-second practice short (script, test voice, word timings); setup puts it in place |
 
 ## Install (one click)
 1. On this page click the green **Code** button → **Download ZIP**. Right-click the zip → **Extract All**.
@@ -38,6 +40,9 @@ Claude subscription: a whole film is a few million tokens, so a Max plan is real
 works, but the planner and verifier can't compare against the reference frames.
 
 ## Make a draft
+**Try the practice short first:** in Claude Code type `/cartoon-fast needle`. It is a 26-second true story (Newton's
+needle behind his eye) with its script, a test voice and word timings already in place (`out/needle/SCRIPT.md`).
+
 1. Put your inputs in place (lowercase name, e.g. `mirror`):
    - `out/mirror/SCRIPT.md`: the approved script
    - `public/mirror/voice.wav`: the voice-over

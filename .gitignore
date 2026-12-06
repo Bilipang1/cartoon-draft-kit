@@ -1,6 +1,6 @@
 node_modules/
-out/
-dist/
+/out/
+/dist/
 .videohub/
 # per-short media (voice, words, fonts): each short brings its own; only the engine's Kenney models are in git
 public/*
